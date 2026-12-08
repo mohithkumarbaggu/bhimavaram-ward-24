@@ -8,7 +8,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, assetUrl } from '../api';
 import VoterCardModal from './VoterCardModal';
 
 const EMPTY_FORM = {
@@ -280,7 +280,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
               >
                 {r.photo_url ? (
                   <img
-                    src={r.photo_url}
+                    src={assetUrl(r.photo_url)}
                     alt=""
                     className="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0"
                   />
@@ -344,7 +344,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
                       <div className="flex items-center gap-3">
                         {r.photo_url ? (
                           <img
-                            src={r.photo_url}
+                            src={assetUrl(r.photo_url)}
                             alt=""
                             className="w-10 h-10 rounded-full object-cover border border-slate-200"
                           />

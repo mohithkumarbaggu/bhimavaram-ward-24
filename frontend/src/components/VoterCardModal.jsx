@@ -1,4 +1,5 @@
 import { Camera, Download, Edit3, Printer, Upload, User, X } from 'lucide-react';
+import { assetUrl } from '../api';
 
 export default function VoterCardModal({
   resident,
@@ -51,7 +52,7 @@ export default function VoterCardModal({
               Print / Save PDF
             </button>
             <a
-              href={`/api/residents/${resident.id}/qr`}
+              href={assetUrl(`/api/residents/${resident.id}/qr`)}
               download={`ward24_qr_${resident.epic_id || resident.id}.png`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium"
             >
@@ -105,7 +106,7 @@ export default function VoterCardModal({
               <div className="flex gap-3.5 items-start">
                 {resident.photo_url ? (
                   <img
-                    src={resident.photo_url}
+                    src={assetUrl(resident.photo_url)}
                     alt={resident.full_name}
                     className="w-24 h-28 rounded-lg object-cover border border-slate-300 bg-white shrink-0"
                   />
@@ -151,7 +152,7 @@ export default function VoterCardModal({
               <div className="flex gap-3.5 items-start">
                 <div className="text-center shrink-0">
                   <img
-                    src={`/api/residents/${resident.id}/qr`}
+                    src={assetUrl(`/api/residents/${resident.id}/qr`)}
                     alt="Voter QR"
                     className="w-28 h-28 rounded-lg border border-slate-300 bg-white p-1"
                   />
@@ -196,7 +197,7 @@ export default function VoterCardModal({
           <div className="border-t border-b border-slate-200 py-5 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-4 flex flex-col items-center text-center border-r-0 md:border-r border-emerald-500/40 pr-0 md:pr-4">
               <img
-                src={`/api/residents/${resident.id}/qr`}
+                src={assetUrl(`/api/residents/${resident.id}/qr`)}
                 alt="Large Voter QR"
                 className="w-44 h-44 rounded-xl border border-slate-200 bg-white p-2"
               />

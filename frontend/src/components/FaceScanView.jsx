@@ -14,7 +14,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, assetUrl } from '../api';
 import VoterCardModal from './VoterCardModal';
 
 export default function FaceScanView({ onOpenResident, onDataChanged }) {
@@ -443,7 +443,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
               {/* Top Match Card */}
               <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-4">
                 <img
-                  src={topMatch.resident.photo_url || '/placeholder.png'}
+                  src={assetUrl(topMatch.resident.photo_url) || '/placeholder.png'}
                   alt={topMatch.resident.full_name}
                   className="w-20 h-20 rounded-xl object-cover border border-emerald-300 bg-white shrink-0"
                 />
@@ -567,7 +567,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
                       >
                         <div className="flex items-center gap-2.5">
                           <img
-                            src={m.resident.photo_url || '/placeholder.png'}
+                            src={assetUrl(m.resident.photo_url) || '/placeholder.png'}
                             alt=""
                             className="w-8 h-8 rounded-lg object-cover bg-slate-100"
                           />
@@ -631,7 +631,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
                     <div className="flex items-start gap-3">
                       {voterLookupResult.photo_url && (
                         <img
-                          src={voterLookupResult.photo_url}
+                          src={assetUrl(voterLookupResult.photo_url)}
                           alt={voterLookupResult.full_name}
                           className="w-16 h-16 rounded-lg object-cover border border-slate-200 shrink-0"
                         />

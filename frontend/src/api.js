@@ -1,5 +1,11 @@
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
+export function assetUrl(path) {
+  if (!path) return '';
+  if (path.startsWith('http') || path.startsWith('data:')) return path;
+  return `${BASE}${path}`;
+}
+
 async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, options);
   if (!res.ok) {
