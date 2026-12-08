@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://flux-finished-salary-democrats.trycloudflare.com/api/:path*"
+      "destination": "https://nose-especially-humanities-tales.trycloudflare.com/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://flux-finished-salary-democrats.trycloudflare.com/uploads/:path*"
+      "destination": "https://nose-especially-humanities-tales.trycloudflare.com/uploads/:path*"
     }
   ]
 }
