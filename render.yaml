@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: bhimavaram-ward-24
+    runtime: docker
+    plan: free
+    autoDeploy: true
+

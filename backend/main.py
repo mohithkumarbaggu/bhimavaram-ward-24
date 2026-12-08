@@ -987,3 +987,8 @@ def change_passcode(payload: Dict[str, str]):
     PASSCODE_FILE.write_text(json.dumps({"hash": _hash_passcode(new_code)}), encoding="utf-8")
     return {"updated": True}
 
+
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
+

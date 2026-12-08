@@ -1,5 +1,6 @@
 # Python
 backend/.venv/
+backend/bin/
 **/__pycache__/
 *.py[cod]
 backend/ward_data.db

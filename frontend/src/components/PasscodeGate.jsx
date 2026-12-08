@@ -19,7 +19,11 @@ export default function PasscodeGate({ onUnlock }) {
         onUnlock(res.token);
       }
     } catch (err) {
-      setError(err.message || 'Invalid passcode.');
+      if (err.message?.includes('(404)')) {
+        setError('Backend API not connected (404). Use http://localhost:5173/ for local mode or configure VITE_API_URL.');
+      } else {
+        setError(err.message || 'Invalid passcode.');
+      }
     } finally {
       setLoading(false);
     }
