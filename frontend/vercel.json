@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://flux-finished-salary-democrats.trycloudflare.com/api/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://flux-finished-salary-democrats.trycloudflare.com/uploads/:path*"
+    }
+  ]
+}
