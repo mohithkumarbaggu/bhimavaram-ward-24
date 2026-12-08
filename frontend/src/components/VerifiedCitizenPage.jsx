@@ -297,3 +297,4 @@ function DetailRow({ label, value, mono = false }) {
     </div>
   );
 }
+
