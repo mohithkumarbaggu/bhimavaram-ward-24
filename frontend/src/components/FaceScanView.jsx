@@ -49,7 +49,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
   const [cardResident, setCardResident] = useState(null);
 
   useEffect(() => {
-    api.listResidents({ limit: 200 }).then((res) => {
+    api.listResidents({ limit: 50 }).then((res) => {
       setResidentsList(res.items || []);
     }).catch(() => {});
     return () => {

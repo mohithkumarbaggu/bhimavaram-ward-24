@@ -100,9 +100,11 @@ export const api = {
     });
   },
 
-  listHouseholds: (q = '') => {
-    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
-    return request(`/api/households${qs}`);
+  listHouseholds: (q = '', limit = 30) => {
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    qs.set('limit', String(limit));
+    return request(`/api/households?${qs.toString()}`);
   },
 
   createHousehold: (data) =>

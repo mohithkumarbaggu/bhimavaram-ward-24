@@ -19,7 +19,7 @@ export default function HouseholdsView({ onOpenResident, onDataChanged }) {
   async function load() {
     setLoading(true);
     try {
-      const res = await api.listHouseholds(q);
+      const res = await api.listHouseholds(q, 30);
       setHouseholds(res.items || []);
     } catch (err) {
       console.error(err);

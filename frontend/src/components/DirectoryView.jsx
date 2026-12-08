@@ -37,6 +37,8 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
   const [q, setQ] = useState('');
   const [gender, setGender] = useState('');
   const [faceFilter, setFaceFilter] = useState('');
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 30;
 
   // Modal state
   const [showForm, setShowForm] = useState(false);
@@ -51,10 +53,10 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
-  async function loadResidents() {
+  async function loadResidents(targetPage = page) {
     setLoading(true);
     try {
-      const params = { q, gender, limit: 200 };
+      const params = { q, gender, limit: PAGE_SIZE, offset: targetPage * PAGE_SIZE };
       if (faceFilter === 'enrolled') params.face_enrolled = true;
       if (faceFilter === 'pending') params.face_enrolled = false;
       const res = await api.listResidents(params);
@@ -68,9 +70,14 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
   }
 
   useEffect(() => {
-    const t = setTimeout(loadResidents, 200);
+    setPage(0);
+    const t = setTimeout(() => loadResidents(0), 200);
     return () => clearTimeout(t);
   }, [q, gender, faceFilter]);
+
+  useEffect(() => {
+    if (page > 0) loadResidents(page);
+  }, [page]);
 
   useEffect(() => {
     if (selectedResidentId) {
@@ -282,6 +289,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
                   <img
                     src={assetUrl(r.photo_url)}
                     alt=""
+                    loading="lazy"
                     className="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0"
                   />
                 ) : (
@@ -346,6 +354,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
                           <img
                             src={assetUrl(r.photo_url)}
                             alt=""
+                            loading="lazy"
                             className="w-10 h-10 rounded-full object-cover border border-slate-200"
                           />
                         ) : (
@@ -413,6 +422,31 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Bar */}
+        {total > PAGE_SIZE && (
+          <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+            <span>
+              Page <strong>{page + 1}</strong> of <strong>{Math.ceil(total / PAGE_SIZE)}</strong> ({total} records)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold cursor-pointer"
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => setPage((p) => ((p + 1) * PAGE_SIZE < total ? p + 1 : p))}
+                disabled={(page + 1) * PAGE_SIZE >= total}
+                className="px-3 py-1.5 rounded bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white font-semibold cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add/Edit Modal */}
