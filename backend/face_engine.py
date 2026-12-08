@@ -25,9 +25,9 @@ SFACE_URL = (
 )
 
 # OpenCV SFace cosine similarity calibration for 1:N search across 2,600+ faces:
-# Random different-person max similarity across 2,641 faces is ~0.588;
-# same-person matches typically score >= 0.60..0.98.
-DEFAULT_COSINE_THRESHOLD = 0.60
+# Balanced at 0.50 with a uniqueness margin check (top1 - top2 >= 0.06) and
+# multi-probe (original + CLAHE + flip) query matching for aged/low-light photos.
+DEFAULT_COSINE_THRESHOLD = 0.50
 DEFAULT_MIN_CONFIDENCE = 80.0
 
 
@@ -143,20 +143,57 @@ class FaceEngine:
         return float(np.dot(a, b) / (na * nb))
 
     @staticmethod
+    def _apply_clahe(image_bgr: np.ndarray) -> np.ndarray:
+        """Normalize uneven lighting / contrast for better matching against old ID photos."""
+        lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
+        l, a, b = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        l2 = clahe.apply(l)
+        return cv2.cvtColor(cv2.merge((l2, a, b)), cv2.COLOR_LAB2BGR)
+
+    def detect_and_extract_probes(
+        self, image_bgr: np.ndarray
+    ) -> Tuple[List[List[float]], List[Dict[str, Any]]]:
+        """
+        Extract multiple normalized query embeddings (original, CLAHE-lit, flipped)
+        for the primary face to improve recall on aged/dim voter-slip photos.
+        """
+        emb_orig, faces_meta = self.detect_and_extract(image_bgr)
+        if emb_orig is None:
+            return [], []
+
+        probes = [emb_orig]
+        try:
+            clahe_img = self._apply_clahe(image_bgr)
+            emb_clahe, _ = self.detect_and_extract(clahe_img)
+            if emb_clahe is not None:
+                probes.append(emb_clahe)
+        except Exception:
+            pass
+
+        try:
+            flipped = cv2.flip(image_bgr, 1)
+            emb_flip, _ = self.detect_and_extract(flipped)
+            if emb_flip is not None:
+                probes.append(emb_flip)
+        except Exception:
+            pass
+
+        return probes, faces_meta
+
+    @staticmethod
     def similarity_to_confidence_pct(similarity: float) -> float:
         """
         Map SFace cosine similarity to 0..99.9% confidence.
-        Calibrated for 1:N search so similarity 0.60 == 80.0% (minimum match)
-        and similarity >= 0.88 == 99.9%.
+        Calibrated so similarity 0.50 == 80.0% (minimum match)
+        and similarity >= 0.80 == 99.9%.
         """
         if similarity <= 0.15:
             return 0.0
-        if similarity < 0.60:
-            # 0.15..0.60 -> 0%..79.9%
-            pct = ((similarity - 0.15) / (0.60 - 0.15)) * 79.9
+        if similarity < 0.50:
+            pct = ((similarity - 0.15) / (0.50 - 0.15)) * 79.9
             return round(max(0.0, min(79.9, pct)), 1)
-        # 0.60..0.88 -> 80.0%..99.9%
-        pct = 80.0 + ((similarity - 0.60) / (0.88 - 0.60)) * 19.9
+        pct = 80.0 + ((similarity - 0.50) / (0.80 - 0.50)) * 19.9
         return round(max(80.0, min(99.9, pct)), 1)
 
     def find_matches(
@@ -167,16 +204,36 @@ class FaceEngine:
         min_confidence: float = DEFAULT_MIN_CONFIDENCE,
         top_k: int = 5,
     ) -> List[Dict[str, Any]]:
+        return self.find_matches_multi(
+            [query_embedding],
+            candidates,
+            threshold=threshold,
+            min_confidence=min_confidence,
+            top_k=top_k,
+        )
+
+    def find_matches_multi(
+        self,
+        query_embeddings: List[List[float]],
+        candidates: List[Tuple[int, str]],
+        threshold: float = DEFAULT_COSINE_THRESHOLD,
+        min_confidence: float = DEFAULT_MIN_CONFIDENCE,
+        top_k: int = 5,
+    ) -> List[Dict[str, Any]]:
         """
-        Compare query_embedding against (resident_id, json_embedding) candidates.
-        Requires both sim >= threshold (0.60) and confidence >= min_confidence (80%),
-        plus a uniqueness margin (top1 - top2 >= 0.05) when sim < 0.72.
+        Compare multiple query probe embeddings against all candidates.
+        Takes max cosine similarity per candidate and enforces uniqueness margin
+        (top1 - top2 >= 0.06 when top1 < 0.65).
         """
-        q = np.asarray(query_embedding, dtype=np.float32)
-        qn = np.linalg.norm(q)
-        if qn == 0:
+        q_vecs = []
+        for qe in query_embeddings:
+            q = np.asarray(qe, dtype=np.float32)
+            qn = np.linalg.norm(q)
+            if qn > 0:
+                q_vecs.append(q / qn)
+        if not q_vecs:
             return []
-        q = q / qn
+        q_mat = np.stack(q_vecs, axis=0)  # (P, 128)
 
         all_scores: List[Tuple[float, int]] = []
         for resident_id, emb_json in candidates:
@@ -189,7 +246,7 @@ class FaceEngine:
             en = np.linalg.norm(emb)
             if en == 0:
                 continue
-            sim = float(np.dot(q, emb / en))
+            sim = float((q_mat @ (emb / en)).max())
             all_scores.append((sim, resident_id))
 
         all_scores.sort(key=lambda x: x[0], reverse=True)
@@ -198,8 +255,7 @@ class FaceEngine:
 
         top1_sim = all_scores[0][0]
         top2_sim = all_scores[1][0] if len(all_scores) > 1 else 0.0
-        # Reject ambiguous ties unless similarity is very high
-        if top1_sim < 0.72 and (top1_sim - top2_sim) < 0.05:
+        if top1_sim < 0.65 and (top1_sim - top2_sim) < 0.06:
             return []
 
         scored: List[Dict[str, Any]] = []

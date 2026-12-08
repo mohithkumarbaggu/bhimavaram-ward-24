@@ -453,8 +453,8 @@ async def face_search(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image: {exc}")
 
-    embedding, faces_meta = face_engine.detect_and_extract(bgr)
-    if embedding is None:
+    probes, faces_meta = face_engine.detect_and_extract_probes(bgr)
+    if not probes:
         log = ScanLog(
             matched_resident_id=None,
             confidence=0.0,
@@ -476,8 +476,8 @@ async def face_search(
         .all()
     )
 
-    matches = face_engine.find_matches(
-        embedding,
+    matches = face_engine.find_matches_multi(
+        probes,
         [(rid, emb) for rid, emb in enrolled],
         threshold=threshold,
         min_confidence=min_confidence,
