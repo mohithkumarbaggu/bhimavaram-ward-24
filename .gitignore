@@ -1,0 +1,18 @@
+# Python
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+backend/ward_data.db
+backend/passcode.json
+backend/uploads/
+backend/data/*.pdf
+backend/models/*.onnx
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+.env
+.env.local
+
+# macOS
+.DS_Store

@@ -1,0 +1,607 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Edit3,
+  Plus,
+  Search,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
+import { api } from '../api';
+import VoterCardModal from './VoterCardModal';
+
+const EMPTY_FORM = {
+  full_name: '',
+  telugu_name: '',
+  relation_to_head: 'Self',
+  age: '',
+  gender: 'Male',
+  phone: '',
+  aadhaar_last4: '',
+  epic_id: '',
+  booth_no: '',
+  serial_no: '',
+  occupation: '',
+  door_no: '',
+  street_name: '',
+  ward_no: '24',
+  welfare_schemes: '',
+};
+
+export default function DirectoryView({ selectedResidentId, onClearSelected, onDataChanged }) {
+  const [residents, setResidents] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const [q, setQ] = useState('');
+  const [gender, setGender] = useState('');
+  const [faceFilter, setFaceFilter] = useState('');
+
+  // Modal state
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+
+  // Detail / Enroll Modal
+  const [detailResident, setDetailResident] = useState(null);
+  const [enrollWebcamOpen, setEnrollWebcamOpen] = useState(false);
+  const [enrollStatus, setEnrollStatus] = useState('');
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+
+  async function loadResidents() {
+    setLoading(true);
+    try {
+      const params = { q, gender, limit: 200 };
+      if (faceFilter === 'enrolled') params.face_enrolled = true;
+      if (faceFilter === 'pending') params.face_enrolled = false;
+      const res = await api.listResidents(params);
+      setResidents(res.items || []);
+      setTotal(res.total || 0);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const t = setTimeout(loadResidents, 200);
+    return () => clearTimeout(t);
+  }, [q, gender, faceFilter]);
+
+  useEffect(() => {
+    if (selectedResidentId) {
+      openDetail(selectedResidentId);
+      onClearSelected?.();
+    }
+  }, [selectedResidentId]);
+
+  async function openDetail(id) {
+    try {
+      const data = await api.getResident(id);
+      setDetailResident(data);
+      setEnrollStatus('');
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function openCreate() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setShowForm(true);
+  }
+
+  function openEdit(r) {
+    setEditingId(r.id);
+    setForm({
+      full_name: r.full_name || '',
+      telugu_name: r.telugu_name || '',
+      relation_to_head: r.relation_to_head || 'Self',
+      age: r.age ?? '',
+      gender: r.gender || 'Male',
+      phone: r.phone || '',
+      aadhaar_last4: r.aadhaar_last4 || '',
+      epic_id: r.epic_id || '',
+      booth_no: r.booth_no || '',
+      serial_no: r.serial_no || '',
+      occupation: r.occupation || '',
+      door_no: r.door_no || '',
+      street_name: r.street_name || '',
+      ward_no: r.ward_no || '24',
+      welfare_schemes: (r.welfare_schemes || []).join(', '),
+    });
+    setShowForm(true);
+  }
+
+  async function handleSave(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        age: form.age === '' ? null : Number(form.age),
+        welfare_schemes: form.welfare_schemes
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      };
+      if (editingId) {
+        await api.updateResident(editingId, payload);
+      } else {
+        await api.createResident(payload);
+      }
+      setShowForm(false);
+      await loadResidents();
+      onDataChanged?.();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id, name) {
+    if (!confirm(`Delete resident "${name}"?`)) return;
+    try {
+      await api.deleteResident(id);
+      if (detailResident?.id === id) setDetailResident(null);
+      await loadResidents();
+      onDataChanged?.();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function handleEnrollFile(residentId, file) {
+    if (!file) return;
+    setEnrollStatus('Enrolling face...');
+    try {
+      const res = await api.enrollFaceFile(residentId, file);
+      setEnrollStatus('Face enrolled successfully!');
+      setDetailResident((prev) => ({ ...prev, ...res.resident }));
+      await loadResidents();
+      onDataChanged?.();
+    } catch (err) {
+      setEnrollStatus(`Error: ${err.message}`);
+    }
+  }
+
+  async function startEnrollCam() {
+    setEnrollStatus('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      streamRef.current = stream;
+      setEnrollWebcamOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      }, 50);
+    } catch (err) {
+      setEnrollStatus(`Camera error: ${err.message}`);
+    }
+  }
+
+  function stopEnrollCam() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setEnrollWebcamOpen(false);
+  }
+
+  async function captureEnrollCam() {
+    if (!videoRef.current || !detailResident) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    canvas.getContext('2d').drawImage(videoRef.current, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.92);
+    stopEnrollCam();
+    setEnrollStatus('Extracting face embedding...');
+    try {
+      const res = await api.enrollFaceBase64(detailResident.id, b64);
+      setEnrollStatus('Face enrolled successfully!');
+      setDetailResident((prev) => ({ ...prev, ...res.resident }));
+      await loadResidents();
+      onDataChanged?.();
+    } catch (err) {
+      setEnrollStatus(`Error: ${err.message}`);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Search & Filters */}
+      <div className="bg-white p-4 rounded-lg border border-slate-300 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[240px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, guardian, door no, street, phone, or EPIC ID..."
+            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white"
+          >
+            <option value="">All Genders</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <select
+            value={faceFilter}
+            onChange={(e) => setFaceFilter(e.target.value)}
+            className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white"
+          >
+            <option value="">All Face Status</option>
+            <option value="enrolled">Face Enrolled</option>
+            <option value="pending">Not Enrolled</option>
+          </select>
+
+          <button
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0F3057] hover:bg-[#0B2545] text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Add Resident
+          </button>
+        </div>
+      </div>
+
+      {/* Table (Desktop) & Cards (Mobile) */}
+      <div className="bg-white rounded-lg border border-slate-300 shadow-2xs overflow-hidden">
+        <div className="px-4 sm:px-5 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between text-xs text-slate-700">
+          <span>Showing <strong>{residents.length}</strong> of <strong>{total}</strong> Ward 24 records</span>
+        </div>
+
+        {/* Mobile Citizen Cards */}
+        <div className="sm:hidden divide-y divide-slate-200">
+          {loading ? (
+            <div className="p-8 text-center text-slate-400 text-sm">Loading residents...</div>
+          ) : residents.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 text-sm">No matching residents found.</div>
+          ) : (
+            residents.map((r) => (
+              <div
+                key={r.id}
+                onClick={() => openDetail(r.id)}
+                className="p-3.5 flex items-center gap-3 active:bg-slate-50 cursor-pointer"
+              >
+                {r.photo_url ? (
+                  <img
+                    src={r.photo_url}
+                    alt=""
+                    className="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                    <User className="w-6 h-6" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-bold text-slate-900 text-sm truncate">{r.full_name}</p>
+                    {r.face_enrolled && (
+                      <span className="shrink-0 w-2 h-2 rounded-full bg-[#138808]" title="Face Enrolled" />
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5 truncate">
+                    EPIC: <span className="font-mono font-semibold text-[#0F3057]">{r.epic_id || '—'}</span> &middot; Door {r.door_no || '—'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {r.age ? `${r.age} yrs` : '—'} &middot; {r.gender || '—'} &middot; Booth {r.booth_no || '24/2'}
+                  </p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#0F3057] text-white text-xs uppercase tracking-wider">
+                <th className="py-3 px-4 font-semibold">Resident</th>
+                <th className="py-3 px-4 font-semibold">Door No. &amp; Street</th>
+                <th className="py-3 px-4 font-semibold">Voter / EPIC</th>
+                <th className="py-3 px-4 font-semibold">Phone</th>
+                <th className="py-3 px-4 font-semibold">Face ID</th>
+                <th className="py-3 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                    Loading residents...
+                  </td>
+                </tr>
+              ) : residents.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                    No matching residents found.
+                  </td>
+                </tr>
+              ) : (
+                residents.map((r) => (
+                  <tr
+                    key={r.id}
+                    className="hover:bg-slate-50/80 transition cursor-pointer"
+                    onClick={() => openDetail(r.id)}
+                  >
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        {r.photo_url ? (
+                          <img
+                            src={r.photo_url}
+                            alt=""
+                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                            <User className="w-5 h-5" />
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-semibold text-slate-900">{r.full_name}</div>
+                          <div className="text-xs text-slate-500">
+                            {r.age ? `${r.age} yrs` : '—'} &middot; {r.gender || '—'}
+                            {r.telugu_name ? ` · ${r.telugu_name}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-slate-800">{r.door_no || '—'}</div>
+                      <div className="text-xs text-slate-500">{r.street_name || '—'}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-mono text-xs font-medium text-slate-800">
+                        {r.epic_id || '—'}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {r.booth_no ? `Booth ${r.booth_no}` : ''}
+                        {r.serial_no ? ` / Sl ${r.serial_no}` : ''}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">{r.phone || '—'}</td>
+                    <td className="py-3 px-4">
+                      {r.face_enrolled ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Enrolled
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      className="py-3 px-4 text-right space-x-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        onClick={() => openEdit(r)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                        title="Edit"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(r.id, r.full_name)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add/Edit Modal */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900">
+                {editingId ? 'Edit Resident' : 'Add New Resident — Ward 24'}
+              </h3>
+              <button
+                onClick={() => setShowForm(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>
+                <input
+                  required
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Telugu Name</label>
+                <input
+                  value={form.telugu_name}
+                  onChange={(e) => setForm({ ...form, telugu_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Door No.</label>
+                <input
+                  value={form.door_no}
+                  onChange={(e) => setForm({ ...form, door_no: e.target.value })}
+                  placeholder="e.g. 24-1-102"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Street / Locality</label>
+                <input
+                  value={form.street_name}
+                  onChange={(e) => setForm({ ...form, street_name: e.target.value })}
+                  placeholder="e.g. Juvvalapalem Road"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Age</label>
+                <input
+                  type="number"
+                  value={form.age}
+                  onChange={(e) => setForm({ ...form, age: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Gender</label>
+                <select
+                  value={form.gender}
+                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Phone</label>
+                <input
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Relation to Head</label>
+                <input
+                  value={form.relation_to_head}
+                  onChange={(e) => setForm({ ...form, relation_to_head: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Voter EPIC ID</label>
+                <input
+                  value={form.epic_id}
+                  onChange={(e) => setForm({ ...form, epic_id: e.target.value })}
+                  placeholder="e.g. AP241420108"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Booth No.</label>
+                  <input
+                    value={form.booth_no}
+                    onChange={(e) => setForm({ ...form, booth_no: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Serial No.</label>
+                  <input
+                    value={form.serial_no}
+                    onChange={(e) => setForm({ ...form, serial_no: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Occupation</label>
+                <input
+                  value={form.occupation}
+                  onChange={(e) => setForm({ ...form, occupation: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Aadhaar Last 4 Digits</label>
+                <input
+                  maxLength={4}
+                  value={form.aadhaar_last4}
+                  onChange={(e) => setForm({ ...form, aadhaar_last4: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Welfare Schemes (comma separated)
+                </label>
+                <input
+                  value={form.welfare_schemes}
+                  onChange={(e) => setForm({ ...form, welfare_schemes: e.target.value })}
+                  placeholder="e.g. NTR Bharosa Pension, Deepam-2, Arogyasri"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer"
+                >
+                  {saving ? 'Saving...' : 'Save Resident'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Detail + e-EPIC Digital Voter Card Modal */}
+      {detailResident && (
+        <VoterCardModal
+          resident={detailResident}
+          onClose={() => {
+            stopEnrollCam();
+            setDetailResident(null);
+          }}
+          onEdit={(r) => {
+            stopEnrollCam();
+            setDetailResident(null);
+            openEdit(r);
+          }}
+          onEnrollFile={handleEnrollFile}
+          onStartCam={startEnrollCam}
+          enrollWebcamOpen={enrollWebcamOpen}
+          videoRef={videoRef}
+          onCaptureCam={captureEnrollCam}
+          onStopCam={stopEnrollCam}
+          enrollStatus={enrollStatus}
+        />
+      )}
+    </div>
+  );
+}
+

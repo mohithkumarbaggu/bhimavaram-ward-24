@@ -1,0 +1,134 @@
+const BASE = '';
+
+async function request(path, options = {}) {
+  const res = await fetch(`${BASE}${path}`, options);
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const err = await res.json();
+      detail = err.detail || detail;
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    return res.json();
+  }
+  return res;
+}
+
+export const api = {
+  getStats: () => request('/api/stats'),
+  getScanLogs: (limit = 15) => request(`/api/scan-logs?limit=${limit}`),
+
+  listResidents: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, String(v));
+      }
+    });
+    return request(`/api/residents?${qs.toString()}`);
+  },
+
+  getResident: (id) => request(`/api/residents/${id}`),
+
+  createResident: (data) =>
+    request('/api/residents', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+
+  updateResident: (id, data) =>
+    request(`/api/residents/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+
+  deleteResident: (id) =>
+    request(`/api/residents/${id}`, {
+      method: 'DELETE',
+    }),
+
+  enrollFaceFile: (residentId, file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request(`/api/residents/${residentId}/enroll-face`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  enrollFaceBase64: (residentId, imageBase64) => {
+    const fd = new FormData();
+    fd.append('image_base64', imageBase64);
+    return request(`/api/residents/${residentId}/enroll-face`, {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  faceSearchBase64: (imageBase64, scanType = 'webcam', minConfidence = 80) => {
+    const fd = new FormData();
+    fd.append('image_base64', imageBase64);
+    fd.append('scan_type', scanType);
+    fd.append('min_confidence', String(minConfidence));
+    return request('/api/face-search', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  faceSearchFile: (file, minConfidence = 80) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('scan_type', 'upload');
+    fd.append('min_confidence', String(minConfidence));
+    return request('/api/face-search', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  listHouseholds: (q = '') => {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    return request(`/api/households${qs}`);
+  },
+
+  createHousehold: (data) =>
+    request('/api/households', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+
+  importFile: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request('/api/import', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+
+  qrLookup: (code) => request(`/api/qr-lookup?code=${encodeURIComponent(code)}`),
+
+  verifyPasscode: (passcode) =>
+    request('/api/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode }),
+    }),
+
+  changePasscode: (current_passcode, new_passcode) =>
+    request('/api/auth/change-passcode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ current_passcode, new_passcode }),
+    }),
+};
+
