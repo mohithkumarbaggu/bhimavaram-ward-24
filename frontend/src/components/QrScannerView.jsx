@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import {
+  AlertCircle,
   Camera,
   CameraOff,
-  CheckCircle2,
-  Download,
   QrCode,
   Search,
+  ShieldCheck,
   SwitchCamera,
   Upload,
-  User,
-  Users,
 } from 'lucide-react';
-import { api, assetUrl } from '../api';
-import VoterCardModal from './VoterCardModal';
+import { api } from '../api';
 
-export default function QrScannerView({ onOpenResident, onVerified }) {
+export default function QrScannerView({ onVerified }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -26,10 +23,8 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
   const [cameraError, setCameraError] = useState('');
   const [manualCode, setManualCode] = useState('');
   const [lastScannedRaw, setLastScannedRaw] = useState('');
-  const [matchedResident, setMatchedResident] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showCardModal, setShowCardModal] = useState(false);
 
   useEffect(() => {
     return () => stopCamera();
@@ -116,7 +111,6 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
     if (!file) return;
     stopCamera();
     setErrorMsg('');
-    setMatchedResident(null);
 
     const img = new Image();
     img.onload = () => {
@@ -144,7 +138,6 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
     setErrorMsg('');
     try {
       const res = await api.qrLookup(codeStr.trim());
-      setMatchedResident(res.resident);
       if (res.resident && onVerified) {
         onVerified({
           resident: res.resident,
@@ -153,7 +146,6 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
         });
       }
     } catch (err) {
-      setMatchedResident(null);
       setErrorMsg(err.message);
     } finally {
       setLoading(false);
@@ -161,81 +153,101 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* Left: QR Camera / Upload / Manual */}
-      <div className="lg:col-span-6 space-y-4">
-        <div className="bg-white rounded-lg border border-slate-300 shadow-2xs overflow-hidden">
-          <div className="px-4 py-3 bg-[#0F3057] text-white flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-1.5 rounded bg-white/10 text-[#FF9933] shrink-0">
-                <QrCode className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-bold text-xs sm:text-sm uppercase tracking-wide truncate">
-                  Ward 24 QR Scanner
-                </h2>
-                <p className="text-[11px] text-slate-300 truncate">
-                  Scan e-EPIC / Ward 24 QR card
-                </p>
-              </div>
+    <div className="max-w-3xl mx-auto space-y-5">
+      {/* Main Government QR Kiosk Card */}
+      <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+        {/* Header */}
+        <div className="px-4 sm:px-6 py-3.5 bg-[#0F3057] text-white border-b-2 border-[#FF9933] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-white/10 text-[#FF9933] shrink-0">
+              <QrCode className="w-5 h-5" />
             </div>
-            {!cameraActive ? (
+            <div className="min-w-0">
+              <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
+                Digital QR &amp; EPIC Verification
+              </h2>
+              <p className="text-[11px] text-slate-300 truncate">
+                Scan Ward 24 QR card, e-EPIC QR, or enter Voter ID
+              </p>
+            </div>
+          </div>
+
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 text-emerald-300 text-xs font-semibold shrink-0">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Instant Lookup
+          </span>
+        </div>
+
+        {/* Viewport */}
+        <div className="relative bg-slate-950 aspect-[4/3] sm:aspect-video flex items-center justify-center overflow-hidden">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+          />
+          {!cameraActive && (
+            <div className="text-center px-6 py-10 max-w-sm">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 border border-white/15 flex items-center justify-center text-[#FF9933]">
+                <QrCode className="w-8 h-8" />
+              </div>
+              <p className="text-white text-sm sm:text-base font-semibold">
+                Ready to Scan Citizen QR Code
+              </p>
+              <p className="text-slate-400 text-xs mt-1.5 mb-5">
+                Point your camera at a Ward 24 QR card or official e-EPIC QR to open the citizen&rsquo;s verification sheet.
+              </p>
               <button
                 onClick={() => startCamera()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#FF9933] hover:bg-amber-500 text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF9933] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
               >
-                <Camera className="w-4 h-4 shrink-0" />
-                Start QR
+                <Camera className="w-4 h-4" />
+                Start QR Camera
               </button>
-            ) : (
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  onClick={switchCamera}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded bg-white/15 hover:bg-white/25 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
-                  title="Switch Front / Back Camera"
-                >
-                  <SwitchCamera className="w-4 h-4 shrink-0" />
-                  Flip
-                </button>
-                <button
-                  onClick={stopCamera}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold whitespace-nowrap cursor-pointer"
-                >
-                  <CameraOff className="w-4 h-4 shrink-0" />
-                  Stop
-                </button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="relative bg-slate-950 aspect-video flex items-center justify-center overflow-hidden">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
-            />
-            {!cameraActive && (
-              <div className="text-center px-6 py-10">
-                <QrCode className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-                <p className="text-slate-300 text-sm font-medium">QR Scanner Ready</p>
-                <p className="text-slate-500 text-xs mt-1">
-                  Point your webcam at a Ward 24 QR code or upload a QR PNG below.
-                </p>
+          {/* Crisp QR Target Frame */}
+          {cameraActive && (
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+              <div className="w-52 h-52 sm:w-60 sm:h-60 rounded-2xl border-2 border-emerald-400/90 shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] relative">
+                <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-emerald-300 whitespace-nowrap">
+                  Align QR inside frame
+                </span>
               </div>
-            )}
-            {cameraActive && (
-              <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                <div className="w-48 h-48 border-2 border-emerald-400/80 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
-              </div>
-            )}
-            <canvas ref={canvasRef} className="hidden" />
-          </div>
+            </div>
+          )}
 
-          <div className="p-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-medium cursor-pointer">
-              <Upload className="w-4 h-4" />
+          {/* Floating Flip & Stop Controls */}
+          {cameraActive && (
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              <button
+                onClick={switchCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 backdrop-blur text-white text-xs font-semibold border border-white/15 cursor-pointer"
+                title="Switch Front / Back Camera"
+              >
+                <SwitchCamera className="w-3.5 h-3.5" />
+                Flip
+              </button>
+              <button
+                onClick={stopCamera}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-700 backdrop-blur text-white text-xs font-semibold cursor-pointer"
+              >
+                <CameraOff className="w-3.5 h-3.5" />
+                Stop
+              </button>
+            </div>
+          )}
+
+          <canvas ref={canvasRef} className="hidden" />
+        </div>
+
+        {/* Action Bar */}
+        <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition">
+              <Upload className="w-4 h-4 text-[#0F3057]" />
               Upload QR Image
               <input
                 type="file"
@@ -250,184 +262,56 @@ export default function QrScannerView({ onOpenResident, onVerified }) {
                 e.preventDefault();
                 lookupQr(manualCode);
               }}
-              className="flex items-center gap-2 flex-1 min-w-[200px]"
+              className="flex items-center gap-2 flex-1"
             >
               <input
                 type="text"
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
-                placeholder="Or enter EPIC ID (e.g. IMH0104232)"
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                placeholder="Or enter Voter ID / EPIC No. (e.g. IMH0104232)"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium cursor-pointer"
+                disabled={loading || !manualCode.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white text-sm font-bold whitespace-nowrap cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5" />
-                Lookup
+                <Search className="w-4 h-4" />
+                {loading ? 'Checking...' : 'Verify'}
               </button>
             </form>
           </div>
         </div>
-
-        {cameraError && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
-            {cameraError}
-          </div>
-        )}
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
-            {errorMsg}
-          </div>
-        )}
       </div>
 
-      {/* Right: Decoded Resident Card */}
-      <div className="lg:col-span-6">
-        <div className="bg-white rounded-lg border border-slate-300 shadow-2xs p-5 min-h-[420px] flex flex-col">
-          <div className="flex items-center justify-between pb-3.5 border-b-2 border-[#0F3057]">
-            <h3 className="font-bold text-[#0F3057] text-sm uppercase tracking-wide flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-[#138808]" />
-              QR Citizen Record
-            </h3>
-            {matchedResident && (
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setShowCardModal(true)}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer"
-                >
-                  View e-EPIC Card
-                </button>
-                <button
-                  onClick={() => onOpenResident?.(matchedResident.id)}
-                  className="text-xs font-medium text-indigo-600 hover:underline cursor-pointer"
-                >
-                  Open in Directory &rarr;
-                </button>
-              </div>
-            )}
-          </div>
+      {cameraError && (
+        <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {cameraError}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {errorMsg}
+        </div>
+      )}
 
-          {loading ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
-              Looking up QR record...
-            </div>
-          ) : !matchedResident ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-12 text-slate-400">
-              <QrCode className="w-14 h-14 mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-600">No QR scanned yet</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-xs">
-                Every resident in the Ward Directory has a downloadable QR code. Scan one here to view their full voter and household profile.
-              </p>
-            </div>
-          ) : (
-            <div className="pt-4 space-y-5">
-              <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-200 flex items-start gap-4">
-                {matchedResident.photo_url ? (
-                  <img
-                    src={assetUrl(matchedResident.photo_url)}
-                    alt={matchedResident.full_name}
-                    className="w-20 h-20 rounded-xl object-cover border border-indigo-200 bg-white shrink-0"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-xl bg-white border border-indigo-200 flex items-center justify-center text-slate-400 shrink-0">
-                    <User className="w-8 h-8" />
-                  </div>
-                )}
-
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-lg font-bold text-slate-900 truncate">
-                    {matchedResident.full_name}
-                  </h4>
-                  {matchedResident.guardian_name && (
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      {matchedResident.relation_to_head || matchedResident.guardian_name}
-                    </p>
-                  )}
-                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-700">
-                    <div>
-                      <span className="text-slate-400">EPIC ID:</span>{' '}
-                      <strong className="font-mono">{matchedResident.epic_id || '—'}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Door No:</span>{' '}
-                      <strong>{matchedResident.door_no || '—'}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Booth / Sl:</span>{' '}
-                      <strong>
-                        {matchedResident.booth_no || '—'} / {matchedResident.serial_no || '—'}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Age / Gender:</span>{' '}
-                      <strong>
-                        {matchedResident.age || '—'} / {matchedResident.gender || '—'}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-center shrink-0">
-                  <img
-                    src={assetUrl(`/api/residents/${matchedResident.id}/qr`)}
-                    alt="Resident QR"
-                    className="w-20 h-20 rounded-lg border border-slate-200 bg-white p-1"
-                  />
-                  <a
-                    href={assetUrl(`/api/residents/${matchedResident.id}/qr`)}
-                    download={`ward24_qr_${matchedResident.epic_id || matchedResident.id}.png`}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:underline mt-1"
-                  >
-                    <Download className="w-3 h-3" />
-                    Save QR
-                  </a>
-                </div>
-              </div>
-
-              {matchedResident.polling_station && (
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
-                  <span className="text-slate-400 font-medium">Polling Station: </span>
-                  {matchedResident.polling_station}
-                </div>
-              )}
-
-              {matchedResident.family_members?.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5" />
-                    Same Door No. Members ({matchedResident.family_members.length})
-                  </p>
-                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-                    {matchedResident.family_members.map((m) => (
-                      <div
-                        key={m.id}
-                        onClick={() => onOpenResident?.(m.id)}
-                        className="px-3.5 py-2.5 flex items-center justify-between text-xs bg-white hover:bg-slate-50 cursor-pointer"
-                      >
-                        <div>
-                          <span className="font-medium text-slate-800">{m.full_name}</span>
-                          <span className="text-slate-400 ml-2">
-                            ({m.age || '—'} yrs, {m.gender || '—'})
-                          </span>
-                        </div>
-                        <span className="font-mono text-slate-500">{m.epic_id || '—'}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+      {/* 3-Step Guide */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5">
+          <span className="font-bold text-[#0F3057] block mb-0.5">1. Scan QR Code</span>
+          <p className="text-slate-500">Supports both Ward 24 QR cards and official ECI e-EPIC QR codes.</p>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5">
+          <span className="font-bold text-[#0F3057] block mb-0.5">2. Or Enter EPIC ID</span>
+          <p className="text-slate-500">Type any 10-character Voter ID to verify immediately without a camera.</p>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5">
+          <span className="font-bold text-[#0F3057] block mb-0.5">3. Full Citizen Sheet</span>
+          <p className="text-slate-500">Opens complete bilingual voter card, polling booth, and family members.</p>
         </div>
       </div>
-      {showCardModal && matchedResident && (
-        <VoterCardModal
-          resident={matchedResident}
-          onClose={() => setShowCardModal(false)}
-        />
-      )}
     </div>
   );
 }
-
