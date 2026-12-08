@@ -15,7 +15,7 @@ import {
 import { api, assetUrl } from '../api';
 import VoterCardModal from './VoterCardModal';
 
-export default function QrScannerView({ onOpenResident }) {
+export default function QrScannerView({ onOpenResident, onVerified }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -145,6 +145,13 @@ export default function QrScannerView({ onOpenResident }) {
     try {
       const res = await api.qrLookup(codeStr.trim());
       setMatchedResident(res.resident);
+      if (res.resident && onVerified) {
+        onVerified({
+          resident: res.resident,
+          method: 'QR Code Verification',
+          confidence: null,
+        });
+      }
     } catch (err) {
       setMatchedResident(null);
       setErrorMsg(err.message);

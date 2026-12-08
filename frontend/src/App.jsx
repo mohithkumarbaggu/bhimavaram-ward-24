@@ -21,6 +21,7 @@ import DirectoryView from './components/DirectoryView';
 import HouseholdsView from './components/HouseholdsView';
 import ImportExportView from './components/ImportExportView';
 import PasscodeGate from './components/PasscodeGate';
+import VerifiedCitizenPage from './components/VerifiedCitizenPage';
 
 const TABS = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,6 +38,21 @@ export default function App() {
   const [stats, setStats] = useState(null);
   const [scanLogs, setScanLogs] = useState([]);
   const [selectedResidentId, setSelectedResidentId] = useState(null);
+  const [verifiedData, setVerifiedData] = useState(null);
+
+  function selectTab(id) {
+    setVerifiedData(null);
+    setActiveTab(id);
+  }
+
+  async function openVerifiedById(id) {
+    try {
+      const resident = await api.getResident(id);
+      setVerifiedData({ resident, method: 'Household Member Record', confidence: null });
+    } catch (err) {
+      console.error(err);
+    }
+  }
 
   function handleUnlock(token) {
     sessionStorage.setItem('ward24_auth', token || '1');
@@ -167,7 +183,7 @@ export default function App() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => selectTab(tab.id)}
                   className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition whitespace-nowrap cursor-pointer border-b-3 ${
                     active
                       ? 'bg-[#174276] text-white border-[#FF9933]'
@@ -199,16 +215,30 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
-        {activeTab === 'scan' && (
-          <FaceScanView
-            onOpenResident={openResidentInDirectory}
-            onDataChanged={refreshDashboard}
+        {verifiedData ? (
+          <VerifiedCitizenPage
+            resident={verifiedData.resident}
+            method={verifiedData.method}
+            confidence={verifiedData.confidence}
+            onBack={() => setVerifiedData(null)}
+            onSelectFamilyMember={openVerifiedById}
           />
-        )}
+        ) : (
+          <>
+            {activeTab === 'scan' && (
+              <FaceScanView
+                onOpenResident={openResidentInDirectory}
+                onDataChanged={refreshDashboard}
+                onVerified={setVerifiedData}
+              />
+            )}
 
-        {activeTab === 'qr' && (
-          <QrScannerView onOpenResident={openResidentInDirectory} />
-        )}
+            {activeTab === 'qr' && (
+              <QrScannerView
+                onOpenResident={openResidentInDirectory}
+                onVerified={setVerifiedData}
+              />
+            )}
 
         {activeTab === 'overview' && (
           <div className="space-y-6">
@@ -362,6 +392,8 @@ export default function App() {
         {activeTab === 'import' && (
           <ImportExportView onDataChanged={refreshDashboard} />
         )}
+          </>
+        )}
       </main>
 
       {/* Official Government Footer (Desktop) */}
@@ -390,7 +422,7 @@ export default function App() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               className={`flex flex-col items-center justify-center py-2 px-1 text-[10px] font-semibold transition cursor-pointer ${
                 active ? 'bg-[#174276] text-[#FF9933]' : 'text-slate-200'
               }`}

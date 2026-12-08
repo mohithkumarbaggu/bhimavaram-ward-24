@@ -17,7 +17,7 @@ import {
 import { api, assetUrl } from '../api';
 import VoterCardModal from './VoterCardModal';
 
-export default function FaceScanView({ onOpenResident, onDataChanged }) {
+export default function FaceScanView({ onOpenResident, onDataChanged, onVerified }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -154,6 +154,14 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
         setCapturedBase64(b64);
       }
       onDataChanged?.();
+      if (res.matches?.length > 0 && onVerified) {
+        stopCamera();
+        onVerified({
+          resident: res.matches[0].resident,
+          method: 'Biometric Face Scan',
+          confidence: res.matches[0].confidence,
+        });
+      }
     } catch (err) {
       if (!isAuto) setErrorMsg(err.message);
     } finally {
@@ -184,6 +192,13 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
       const res = await api.faceSearchFile(file, minConfidence);
       setResult(res);
       onDataChanged?.();
+      if (res.matches?.length > 0 && onVerified) {
+        onVerified({
+          resident: res.matches[0].resident,
+          method: 'Biometric Photo Scan',
+          confidence: res.matches[0].confidence,
+        });
+      }
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -219,6 +234,13 @@ export default function FaceScanView({ onOpenResident, onDataChanged }) {
     try {
       const res = await api.qrLookup(voterIdInput.trim().toUpperCase());
       setVoterLookupResult(res.resident);
+      if (res.resident && onVerified) {
+        onVerified({
+          resident: res.resident,
+          method: 'Voter ID (EPIC) Lookup',
+          confidence: null,
+        });
+      }
     } catch (err) {
       setVoterLookupError(err.message || 'Voter ID not found in Ward 24.');
     } finally {
