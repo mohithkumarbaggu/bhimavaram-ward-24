@@ -1,0 +1,339 @@
+const crypto = require('crypto');
+const QRCode = require('qrcode');
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://oyvxjmqnuipekqymmhsm.supabase.co').replace(/\/+$/, '');
+const SUPABASE_KEY =
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_KEY ||
+  '';
+
+const DEFAULT_PASSCODE_HASH = crypto.createHash('sha256').update('2424').digest('hex');
+
+function sbHeaders(extra = {}) {
+  const h = {
+    apikey: SUPABASE_KEY,
+    'Content-Type': 'application/json',
+    ...extra,
+  };
+  if (SUPABASE_KEY.startsWith('eyJ')) {
+    h.Authorization = `Bearer ${SUPABASE_KEY}`;
+  }
+  return h;
+}
+
+async function sbFetch(path, options = {}) {
+  if (!SUPABASE_KEY) {
+    throw new Error('SUPABASE_SECRET_KEY environment variable is not set in Vercel.');
+  }
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
+    ...options,
+    headers: sbHeaders(options.headers || {}),
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error)) || `Supabase error (${res.status})`;
+    throw new Error(msg);
+  }
+  return { data, headers: res.headers };
+}
+
+async function sbCount(table, filter = '') {
+  const { headers } = await sbFetch(`/rest/v1/${table}?select=id${filter ? `&${filter}` : ''}`, {
+    method: 'HEAD',
+    headers: { Prefer: 'count=exact', Range: '0-0' },
+  });
+  const cr = headers.get('content-range') || '0/0';
+  const total = parseInt(cr.split('/')[1] || '0', 10);
+  return Number.isNaN(total) ? 0 : total;
+}
+
+function phoneticKey(text) {
+  if (!text) return '';
+  let s = text.toLowerCase();
+  s = s.replace(/rao/g, 'ravu').replace(/x/g, 'ksh');
+  s = s.replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/aa/g, 'a');
+  s = s.replace(/ph/g, 'f').replace(/w/g, 'v');
+  s = s.replace(/(k|g|c|j|t|d|p|b)h/g, '$1');
+  s = s.replace(/sh/g, 's');
+  s = s.replace(/([a-z])\1+/g, '$1');
+  return s.replace(/[^a-z0-9]/g, '');
+}
+
+function formatResident(r) {
+  return {
+    ...r,
+    welfare_schemes: Array.isArray(r.welfare_schemes) ? r.welfare_schemes : [],
+    photo_url:
+      r.photo_url ||
+      (r.photo_path
+        ? `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${r.photo_path}`
+        : null),
+  };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+
+  const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = urlObj.pathname;
+
+  try {
+    // 1. Auth Verify
+    if (pathname === '/api/auth/verify' && req.method === 'POST') {
+      const code = String((req.body && req.body.passcode) || '').trim();
+      if (!code) return res.status(400).json({ detail: 'Passcode is required.' });
+      const hash = crypto.createHash('sha256').update(code).digest('hex');
+      const expected = process.env.PORTAL_PASSCODE_HASH || DEFAULT_PASSCODE_HASH;
+      if (hash !== expected) {
+        return res.status(401).json({ detail: 'Invalid passcode. Please try again.' });
+      }
+      return res.status(200).json({ authenticated: true, token: crypto.randomUUID() });
+    }
+
+    // 2. Health
+    if (pathname === '/api/health') {
+      const [residents_count, enrolled_faces] = await Promise.all([
+        sbCount('residents'),
+        sbCount('residents', 'face_enrolled=is.true'),
+      ]);
+      return res.status(200).json({
+        status: 'ok',
+        ward: 'Bhimavaram Municipality - Ward No. 24',
+        state: 'Andhra Pradesh',
+        residents_count,
+        enrolled_faces,
+      });
+    }
+
+    // 3. Stats
+    if (pathname === '/api/stats') {
+      const [total_residents, enrolled_faces, total_households, voters_linked, total_scans] =
+        await Promise.all([
+          sbCount('residents'),
+          sbCount('residents', 'face_enrolled=is.true'),
+          sbCount('households'),
+          sbCount('residents', 'epic_id=neq.'),
+          sbCount('scan_logs'),
+        ]);
+      const [b1, b2, b3] = await Promise.all([
+        sbCount('residents', 'booth_no=eq.24/1'),
+        sbCount('residents', 'booth_no=eq.24/2'),
+        sbCount('residents', 'booth_no=eq.24/3'),
+      ]);
+      const booths = [
+        { booth_no: '24/1', count: b1 },
+        { booth_no: '24/2', count: b2 },
+        { booth_no: '24/3', count: b3 },
+      ].filter((b) => b.count > 0);
+      return res.status(200).json({
+        total_residents,
+        enrolled_faces,
+        total_households,
+        voters_linked,
+        total_scans,
+        streets: booths.map((b) => ({ name: `Polling Station ${b.booth_no} Area`, count: b.count })),
+        booths,
+      });
+    }
+
+    // 4. Scan Logs
+    if (pathname === '/api/scan-logs') {
+      const limit = Math.min(100, parseInt(urlObj.searchParams.get('limit') || '15', 10));
+      const { data } = await sbFetch(
+        `/rest/v1/scan_logs?select=*&order=scanned_at.desc&limit=${limit}`
+      );
+      return res.status(200).json({ items: data || [] });
+    }
+
+    // 5. Residents List / Search
+    if (pathname === '/api/residents' && req.method === 'GET') {
+      const q = (urlObj.searchParams.get('q') || '').trim();
+      const gender = (urlObj.searchParams.get('gender') || '').trim();
+      const faceEnrolled = urlObj.searchParams.get('face_enrolled');
+      const limit = Math.min(200, Math.max(1, parseInt(urlObj.searchParams.get('limit') || '30', 10)));
+      const offset = Math.max(0, parseInt(urlObj.searchParams.get('offset') || '0', 10));
+
+      const params = [
+        'select=id,household_id,full_name,telugu_name,guardian_name,relation_to_head,age,gender,phone,epic_id,booth_no,serial_no,polling_station,door_no,street_name,ward_no,welfare_schemes,photo_path,photo_url,face_enrolled',
+        'order=id.desc',
+        `limit=${limit}`,
+        `offset=${offset}`,
+      ];
+
+      if (gender) params.push(`gender=ilike.${encodeURIComponent(gender)}`);
+      if (faceEnrolled === 'true') params.push('face_enrolled=is.true');
+      if (faceEnrolled === 'false') params.push('face_enrolled=is.false');
+
+      if (q) {
+        const enc = encodeURIComponent(`*${q}*`);
+        const pkey = phoneticKey(q);
+        const orParts = [
+          `full_name.ilike.${enc}`,
+          `telugu_name.ilike.${enc}`,
+          `guardian_name.ilike.${enc}`,
+          `door_no.ilike.${enc}`,
+          `epic_id.ilike.${enc}`,
+          `phone.ilike.${enc}`,
+          `street_name.ilike.${enc}`,
+        ];
+        if (pkey) orParts.push(`search_key.ilike.${encodeURIComponent(`*${pkey}*`)}`);
+        params.push(`or=(${orParts.join(',')})`);
+      }
+
+      const { data, headers } = await sbFetch(`/rest/v1/residents?${params.join('&')}`, {
+        headers: { Prefer: 'count=exact' },
+      });
+      const cr = headers.get('content-range') || '0/0';
+      const total = parseInt(cr.split('/')[1] || String((data || []).length), 10);
+
+      return res.status(200).json({
+        total: Number.isNaN(total) ? (data || []).length : total,
+        items: (data || []).map(formatResident),
+      });
+    }
+
+    // 6. Resident QR PNG
+    const qrMatch = pathname.match(/^\/api\/residents\/(\d+)\/qr$/);
+    if (qrMatch && req.method === 'GET') {
+      const rid = qrMatch[1];
+      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+      const r = data && data[0];
+      if (!r) return res.status(404).json({ detail: 'Resident not found' });
+      const payload = JSON.stringify({
+        ward: r.ward_no || '24',
+        id: r.id,
+        epic: r.epic_id || '',
+        name: r.full_name,
+        door: r.door_no || '',
+        booth: r.booth_no || '',
+        sl: r.serial_no || '',
+      });
+      const pngBuffer = await QRCode.toBuffer(payload, { width: 320, margin: 2 });
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.status(200).send(pngBuffer);
+    }
+
+    // 7. Single Resident Detail
+    const idMatch = pathname.match(/^\/api\/residents\/(\d+)$/);
+    if (idMatch && req.method === 'GET') {
+      const rid = idMatch[1];
+      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+      const r = data && data[0];
+      if (!r) return res.status(404).json({ detail: 'Resident not found' });
+
+      let family_members = [];
+      if (r.household_id) {
+        const fam = await sbFetch(
+          `/rest/v1/residents?household_id=eq.${r.household_id}&id=neq.${r.id}&select=*`
+        );
+        family_members = (fam.data || []).map(formatResident);
+      }
+      return res.status(200).json({ ...formatResident(r), family_members });
+    }
+
+    // 8. QR / EPIC Lookup
+    if (pathname === '/api/qr-lookup' && req.method === 'GET') {
+      const raw = (urlObj.searchParams.get('code') || '').trim();
+      if (!raw) return res.status(400).json({ detail: 'Code is required' });
+
+      let resident = null;
+      if (raw.startsWith('{')) {
+        try {
+          const obj = JSON.parse(raw);
+          if (obj.id) {
+            const { data } = await sbFetch(`/rest/v1/residents?id=eq.${Number(obj.id)}&limit=1`);
+            resident = data && data[0];
+          }
+          if (!resident && obj.epic) {
+            const { data } = await sbFetch(
+              `/rest/v1/residents?epic_id=eq.${encodeURIComponent(String(obj.epic).toUpperCase())}&limit=1`
+            );
+            resident = data && data[0];
+          }
+        } catch {}
+      }
+
+      if (!resident) {
+        const upper = raw.toUpperCase();
+        if (/^\d+$/.test(raw)) {
+          const { data } = await sbFetch(`/rest/v1/residents?id=eq.${raw}&limit=1`);
+          resident = data && data[0];
+        }
+        if (!resident) {
+          const { data } = await sbFetch(
+            `/rest/v1/residents?epic_id=eq.${encodeURIComponent(upper)}&limit=1`
+          );
+          resident = data && data[0];
+        }
+        if (!resident) {
+          const m = upper.match(/\b([A-Z]{3}[0-9]{7})\b/);
+          if (m) {
+            const { data } = await sbFetch(
+              `/rest/v1/residents?epic_id=eq.${encodeURIComponent(m[1])}&limit=1`
+            );
+            resident = data && data[0];
+          }
+        }
+      }
+
+      if (!resident) {
+        return res.status(404).json({ detail: 'No Ward 24 resident found for this QR code.' });
+      }
+
+      let family_members = [];
+      if (resident.household_id) {
+        const fam = await sbFetch(
+          `/rest/v1/residents?household_id=eq.${resident.household_id}&id=neq.${resident.id}&select=*`
+        );
+        family_members = (fam.data || []).map(formatResident);
+      }
+      return res.status(200).json({
+        resident: { ...formatResident(resident), family_members },
+      });
+    }
+
+    // 9. Households
+    if (pathname === '/api/households' && req.method === 'GET') {
+      const q = (urlObj.searchParams.get('q') || '').trim();
+      const limit = Math.min(100, parseInt(urlObj.searchParams.get('limit') || '30', 10));
+      const params = [
+        'select=*,members:residents(id,full_name,relation_to_head,age,epic_id,phone)',
+        'order=door_no.asc',
+        `limit=${limit}`,
+      ];
+      if (q) {
+        const enc = encodeURIComponent(`*${q}*`);
+        params.push(`or=(door_no.ilike.${enc},household_code.ilike.${enc},street_name.ilike.${enc})`);
+      }
+      const { data, headers } = await sbFetch(`/rest/v1/households?${params.join('&')}`, {
+        headers: { Prefer: 'count=exact' },
+      });
+      const cr = headers.get('content-range') || '0/0';
+      const total = parseInt(cr.split('/')[1] || String((data || []).length), 10);
+      return res.status(200).json({ total: Number.isNaN(total) ? 0 : total, items: data || [] });
+    }
+
+    // 10. Face Search notice when running serverless without Python OpenCV
+    if (pathname === '/api/face-search') {
+      return res.status(503).json({
+        detail:
+          'Live biometric Face Scan requires the Python OpenCV engine (run ./start.sh locally or deploy Dockerfile on Render). Use QR Scanner or Voter ID Lookup right now!',
+      });
+    }
+
+    return res.status(404).json({ detail: `Route not found: ${pathname}` });
+  } catch (err) {
+    return res.status(500).json({ detail: err.message || 'Server error' });
+  }
+};
