@@ -4,11 +4,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://pay-prescribed-storage-psp.trycloudflare.com/api/:path*"
+      "destination": "https://50f569fa06717b.app.lhr.life/api/:path*"
     },
     {
       "source": "/uploads/:path*",
-      "destination": "https://pay-prescribed-storage-psp.trycloudflare.com/uploads/:path*"
+      "destination": "https://50f569fa06717b.app.lhr.life/uploads/:path*"
     }
   ]
 }
