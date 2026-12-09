@@ -33,6 +33,7 @@ const EMPTY_FORM = {
 export default function DirectoryView({
   selectedResidentId,
   initialQuery = '',
+  isAdmin = true,
   onClearSelected,
   onDataChanged,
 }) {
@@ -415,13 +416,15 @@ export default function DirectoryView({
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(r.id, r.full_name)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {isAdmin && (
+                        <button
+                          onClick={() => handleDelete(r.id, r.full_name)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))

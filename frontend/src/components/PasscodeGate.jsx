@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, Landmark, Loader2, Lock } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Landmark, Loader2, Lock, Shield, UserCheck } from 'lucide-react';
 import { api } from '../api';
 
 export default function PasscodeGate({ onUnlock }) {
+  const [role, setRole] = useState('admin');
+  const [workerName, setWorkerName] = useState('');
   const [passcode, setPasscode] = useState('');
   const [showCode, setShowCode] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -14,9 +16,13 @@ export default function PasscodeGate({ onUnlock }) {
     setLoading(true);
     setError('');
     try {
-      const res = await api.verifyPasscode(passcode.trim());
+      const res = await api.verifyPasscode(passcode.trim(), role, workerName.trim());
       if (res.authenticated) {
-        onUnlock(res.token);
+        onUnlock({
+          token: res.token,
+          role: res.role || role,
+          displayName: res.display_name || (role === 'admin' ? 'Ward Admin' : 'Ward Volunteer'),
+        });
       }
     } catch (err) {
       if (err.message?.includes('(404)')) {
@@ -44,17 +50,66 @@ export default function PasscodeGate({ onUnlock }) {
               భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
             </p>
             <h1 className="text-lg font-extrabold tracking-tight mt-0.5">
-              AUTHORIZED ACCESS ONLY
+              WARD 24 PORTAL LOGIN
             </h1>
             <p className="text-xs text-slate-800 font-medium mt-1">
-              Enter Ward 24 Portal Passcode to continue
+              Select Ward Admin or Worker / Volunteer access
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            {/* Role Switcher */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setRole('admin');
+                  setError('');
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  role === 'admin'
+                    ? 'bg-slate-900 text-[#FFD100] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                Ward Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRole('volunteer');
+                  setError('');
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  role === 'volunteer'
+                    ? 'bg-slate-900 text-[#FFD100] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                Worker / Volunteer
+              </button>
+            </div>
+
+            {role === 'volunteer' && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Volunteer / Worker Name
+                </label>
+                <input
+                  type="text"
+                  value={workerName}
+                  onChange={(e) => setWorkerName(e.target.value)}
+                  placeholder="Enter your name (optional)"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+                />
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Portal Passcode
+                {role === 'admin' ? 'Ward Admin Passcode' : 'Volunteer Passcode'}
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -94,11 +149,13 @@ export default function PasscodeGate({ onUnlock }) {
               ) : (
                 <KeyRound className="w-4 h-4 text-[#FFD100]" />
               )}
-              Unlock Ward 24 Portal
+              {role === 'admin' ? 'Unlock as Ward Admin' : 'Unlock as Volunteer'}
             </button>
 
             <p className="text-[11px] text-center text-slate-400 pt-1">
-              100% Offline Local Portal &bull; Citizen Privacy Protected
+              {role === 'admin'
+                ? 'Full Ward 24 Admin access (Add, Edit, Delete, Import/Export)'
+                : 'Field Volunteer access (Search, Face/QR Scan, Aadhaar Upload)'}
             </p>
           </form>
         </div>
@@ -106,4 +163,3 @@ export default function PasscodeGate({ onUnlock }) {
     </div>
   );
 }
-

@@ -183,3 +183,4 @@ export default function AadhaarSection({ resident, onUpdated }) {
     </form>
   );
 }
+

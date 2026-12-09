@@ -976,9 +976,10 @@ def qr_lookup(code: str = Query(..., min_length=1), db: Session = Depends(get_db
     return {"resident": data}
 
 
-# --- Passcode Access Control ---
+# --- Passcode Access Control (Ward Admin & Volunteer) ---
 PASSCODE_FILE = BASE_DIR / "passcode.json"
-DEFAULT_PASSCODE = "2424"
+DEFAULT_ADMIN_PASSCODE = "2424"
+DEFAULT_VOLUNTEER_PASSCODE = "1124"
 
 
 def _hash_passcode(code: str) -> str:
@@ -986,45 +987,68 @@ def _hash_passcode(code: str) -> str:
     return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
 
-def _get_passcode_hash() -> str:
+def _get_passcode_hashes() -> Dict[str, str]:
+    defaults = {
+        "admin_hash": _hash_passcode(DEFAULT_ADMIN_PASSCODE),
+        "volunteer_hash": _hash_passcode(DEFAULT_VOLUNTEER_PASSCODE),
+    }
     if PASSCODE_FILE.exists():
         try:
             data = json.loads(PASSCODE_FILE.read_text(encoding="utf-8"))
-            if data.get("hash"):
-                return data["hash"]
+            if data.get("hash") and not data.get("admin_hash"):
+                data["admin_hash"] = data["hash"]
+            return {
+                "admin_hash": data.get("admin_hash") or defaults["admin_hash"],
+                "volunteer_hash": data.get("volunteer_hash") or defaults["volunteer_hash"],
+            }
         except Exception:
             pass
-    h = _hash_passcode(DEFAULT_PASSCODE)
-    PASSCODE_FILE.write_text(json.dumps({"hash": h}), encoding="utf-8")
-    return h
+    PASSCODE_FILE.write_text(json.dumps(defaults), encoding="utf-8")
+    return defaults
 
 
 @app.post("/api/auth/verify")
 def verify_passcode(payload: Dict[str, str]):
     import hmac
 
+    role = str(payload.get("role", "admin")).strip().lower()
+    if role not in {"admin", "volunteer"}:
+        role = "admin"
     code = str(payload.get("passcode", "")).strip()
+    worker_name = str(payload.get("worker_name", "")).strip()
     if not code:
         raise HTTPException(status_code=400, detail="Passcode is required.")
-    expected = _get_passcode_hash()
+    hashes = _get_passcode_hashes()
+    expected = hashes["admin_hash"] if role == "admin" else hashes["volunteer_hash"]
     if not hmac.compare_digest(_hash_passcode(code), expected):
-        raise HTTPException(status_code=401, detail="Invalid passcode. Please try again.")
-    return {"authenticated": True, "token": uuid.uuid4().hex}
+        raise HTTPException(status_code=401, detail=f"Invalid {role} passcode. Please try again.")
+    display_name = "Ward Admin" if role == "admin" else (worker_name or "Ward Volunteer")
+    return {
+        "authenticated": True,
+        "role": role,
+        "display_name": display_name,
+        "token": uuid.uuid4().hex,
+    }
 
 
 @app.post("/api/auth/change-passcode")
 def change_passcode(payload: Dict[str, str]):
     import hmac
 
+    target_role = str(payload.get("target_role", "admin")).strip().lower()
     current = str(payload.get("current_passcode", "")).strip()
     new_code = str(payload.get("new_passcode", "")).strip()
     if len(new_code) < 4:
         raise HTTPException(status_code=400, detail="New passcode must be at least 4 characters.")
-    expected = _get_passcode_hash()
-    if not hmac.compare_digest(_hash_passcode(current), expected):
-        raise HTTPException(status_code=401, detail="Current passcode is incorrect.")
-    PASSCODE_FILE.write_text(json.dumps({"hash": _hash_passcode(new_code)}), encoding="utf-8")
-    return {"updated": True}
+    hashes = _get_passcode_hashes()
+    if not hmac.compare_digest(_hash_passcode(current), hashes["admin_hash"]):
+        raise HTTPException(status_code=401, detail="Current Ward Admin passcode is incorrect.")
+    if target_role == "volunteer":
+        hashes["volunteer_hash"] = _hash_passcode(new_code)
+    else:
+        hashes["admin_hash"] = _hash_passcode(new_code)
+    PASSCODE_FILE.write_text(json.dumps(hashes), encoding="utf-8")
+    return {"updated": True, "target_role": target_role}
 
 
 @app.get("/api/supabase/status")

@@ -8,7 +8,8 @@ const SUPABASE_KEY =
   process.env.SUPABASE_KEY ||
   '';
 
-const DEFAULT_PASSCODE_HASH = crypto.createHash('sha256').update('2424').digest('hex');
+const DEFAULT_ADMIN_PASSCODE_HASH = crypto.createHash('sha256').update('2424').digest('hex');
+const DEFAULT_VOLUNTEER_PASSCODE_HASH = crypto.createHash('sha256').update('1124').digest('hex');
 
 function sbHeaders(extra = {}) {
   const h = {
@@ -88,16 +89,27 @@ export default async function handler(req, res) {
   const pathname = urlObj.pathname;
 
   try {
-    // 1. Auth Verify
+    // 1. Auth Verify (Ward Admin & Volunteer)
     if (pathname === '/api/auth/verify' && req.method === 'POST') {
-      const code = String((req.body && req.body.passcode) || '').trim();
+      const body = req.body || {};
+      const role = String(body.role || 'admin').trim().toLowerCase() === 'volunteer' ? 'volunteer' : 'admin';
+      const code = String(body.passcode || '').trim();
+      const workerName = String(body.worker_name || '').trim();
       if (!code) return res.status(400).json({ detail: 'Passcode is required.' });
       const hash = crypto.createHash('sha256').update(code).digest('hex');
-      const expected = process.env.PORTAL_PASSCODE_HASH || DEFAULT_PASSCODE_HASH;
+      const expected =
+        role === 'admin'
+          ? process.env.PORTAL_PASSCODE_HASH || DEFAULT_ADMIN_PASSCODE_HASH
+          : process.env.VOLUNTEER_PASSCODE_HASH || DEFAULT_VOLUNTEER_PASSCODE_HASH;
       if (hash !== expected) {
-        return res.status(401).json({ detail: 'Invalid passcode. Please try again.' });
+        return res.status(401).json({ detail: `Invalid ${role} passcode. Please try again.` });
       }
-      return res.status(200).json({ authenticated: true, token: crypto.randomUUID() });
+      return res.status(200).json({
+        authenticated: true,
+        role,
+        display_name: role === 'admin' ? 'Ward Admin' : workerName || 'Ward Volunteer',
+        token: crypto.randomUUID(),
+      });
     }
 
     // 2. Health

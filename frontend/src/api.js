@@ -132,11 +132,11 @@ export const api = {
 
   qrLookup: (code) => request(`/api/qr-lookup?code=${encodeURIComponent(code)}`),
 
-  verifyPasscode: (passcode) =>
+  verifyPasscode: (passcode, role = 'admin', worker_name = '') =>
     request('/api/auth/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
+      body: JSON.stringify({ passcode, role, worker_name }),
     }),
 
   changePasscode: (current_passcode, new_passcode) =>

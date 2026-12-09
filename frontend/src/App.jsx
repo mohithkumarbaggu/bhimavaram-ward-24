@@ -33,7 +33,18 @@ const TABS = [
 ];
 
 export default function App() {
-  const [unlocked, setUnlocked] = useState(() => Boolean(sessionStorage.getItem('ward24_auth')));
+  const [session, setSession] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('ward24_session');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const unlocked = Boolean(session?.token);
+  const isAdmin = session?.role !== 'volunteer';
+  const visibleTabs = isAdmin ? TABS : TABS.filter((t) => t.id !== 'import');
+
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [scanLogs, setScanLogs] = useState([]);
@@ -62,15 +73,16 @@ export default function App() {
     }
   }
 
-  function handleUnlock(token) {
-    sessionStorage.setItem('ward24_auth', token || '1');
+  function handleUnlock(authData) {
+    sessionStorage.setItem('ward24_session', JSON.stringify(authData));
+    setSession(authData);
     setActiveTab('overview');
-    setUnlocked(true);
   }
 
   function handleLock() {
-    sessionStorage.removeItem('ward24_auth');
-    setUnlocked(false);
+    sessionStorage.removeItem('ward24_session');
+    setSession(null);
+    setVerifiedData(null);
   }
 
   async function refreshDashboard() {
@@ -121,17 +133,28 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => selectTab('import')}
-              className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-                activeTab === 'import'
-                  ? 'bg-slate-900 text-[#FFD100] border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200'
+            <span
+              className={`hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                isAdmin
+                  ? 'bg-[#FFD100] text-slate-950'
+                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               }`}
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              CSV
-            </button>
+              {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
+            </span>
+            {isAdmin && (
+              <button
+                onClick={() => selectTab('import')}
+                className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                  activeTab === 'import'
+                    ? 'bg-slate-900 text-[#FFD100] border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200'
+                }`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                CSV
+              </button>
+            )}
             <button
               onClick={handleLock}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition"
@@ -144,7 +167,7 @@ export default function App() {
 
         {/* Simple Desktop Tabs */}
         <nav className="hidden md:flex max-w-6xl mx-auto px-6 gap-1 border-t border-slate-100">
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -312,6 +335,7 @@ export default function App() {
           <DirectoryView
             selectedResidentId={selectedResidentId}
             initialQuery={quickSearch}
+            isAdmin={isAdmin}
             onClearSelected={() => setSelectedResidentId(null)}
             onDataChanged={refreshDashboard}
           />
@@ -324,7 +348,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'import' && (
+        {activeTab === 'import' && isAdmin && (
           <ImportExportView onDataChanged={refreshDashboard} />
         )}
           </>
