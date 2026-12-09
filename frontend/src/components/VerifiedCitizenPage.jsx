@@ -44,7 +44,7 @@ export default function VerifiedCitizenPage({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="bg-white rounded-lg border border-slate-300 shadow-2xs px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-xs sm:text-sm font-semibold cursor-pointer"
@@ -73,7 +73,7 @@ export default function VerifiedCitizenPage({
       </div>
 
       {/* Official Government Verification Sheet */}
-      <div className="bg-white rounded-lg border-2 border-[#111827] shadow-sm overflow-hidden print:border print:shadow-none">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden print:border print:shadow-none">
         {/* Verified Status Strip */}
         <div className="bg-[#111827] text-white px-5 py-3.5 border-b-4 border-[#FFD100] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

@@ -29,12 +29,17 @@ const EMPTY_FORM = {
   welfare_schemes: '',
 };
 
-export default function DirectoryView({ selectedResidentId, onClearSelected, onDataChanged }) {
+export default function DirectoryView({
+  selectedResidentId,
+  initialQuery = '',
+  onClearSelected,
+  onDataChanged,
+}) {
   const [residents, setResidents] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery);
   const [gender, setGender] = useState('');
   const [faceFilter, setFaceFilter] = useState('');
   const [page, setPage] = useState(0);
@@ -222,7 +227,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
   return (
     <div className="space-y-4">
       {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-lg border border-slate-300 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -267,7 +272,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
       </div>
 
       {/* Table (Desktop) & Cards (Mobile) */}
-      <div className="bg-white rounded-lg border border-slate-300 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-4 sm:px-5 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between text-xs text-slate-700">
           <span>Showing <strong>{residents.length}</strong> of <strong>{total}</strong> Ward 24 records</span>
         </div>

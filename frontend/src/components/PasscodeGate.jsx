@@ -30,26 +30,22 @@ export default function PasscodeGate({ onUnlock }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFDF2]">
-      {/* TDP Yellow & Black Accent */}
-      <div className="h-2 w-full grid grid-cols-3">
-        <div className="bg-[#FFD100]" />
-        <div className="bg-[#111827]" />
-        <div className="bg-[#FFD100]" />
-      </div>
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-amber-50 via-slate-50 to-amber-100/60">
+      {/* Sleek TDP Gold Accent */}
+      <div className="h-1.5 w-full bg-gradient-to-r from-[#FFD100] via-amber-400 to-[#FFD100]" />
 
       {/* Utility Strip */}
-      <div className="bg-[#111827] text-[#FFD100] text-[11px] py-1.5 px-4 text-center font-bold tracking-wide">
+      <div className="bg-slate-900 text-[#FFD100] text-[11px] py-1.5 px-4 text-center font-bold tracking-wide">
         తెలుగుదేశం పార్టీ &bull; BHIMAVARAM MUNICIPALITY (WARD NO. 24)
       </div>
 
       <div className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-xl border-2 border-[#111827] shadow-lg overflow-hidden">
-          <div className="bg-[#FFD100] text-[#111827] px-6 py-5 text-center border-b-4 border-[#111827]">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-[#111827] text-[#FFD100] border-2 border-white flex items-center justify-center mb-3">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+          <div className="bg-gradient-to-r from-[#FFD100] via-amber-300 to-[#FFD100] text-slate-950 px-6 py-6 text-center border-b border-amber-300">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-[#FFD100] shadow-md flex items-center justify-center mb-3">
               <Landmark className="w-6 h-6" />
             </div>
-            <p className="text-xs font-extrabold text-[#111827] tracking-wide">
+            <p className="text-xs font-extrabold text-slate-900 tracking-wide">
               భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
             </p>
             <h1 className="text-lg font-extrabold tracking-tight mt-0.5">

@@ -269,7 +269,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       {/* Main Government Biometric Kiosk Card */}
-      <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-6 py-3.5 bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -460,7 +460,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
 
       {/* Not Found / No Face + Voter ID Fallback Card */}
       {showNotFound && (
-        <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-3 bg-rose-50 border-b border-rose-200 flex items-center gap-2 text-rose-900">
             <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
             <div>
