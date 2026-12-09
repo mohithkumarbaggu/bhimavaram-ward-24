@@ -176,7 +176,7 @@ export default async function handler(req, res) {
       const offset = Math.max(0, parseInt(urlObj.searchParams.get('offset') || '0', 10));
 
       const params = [
-        'select=id,household_id,full_name,telugu_name,guardian_name,relation_to_head,age,gender,phone,aadhaar_last4,aadhaar_number,aadhaar_front_url,aadhaar_back_url,epic_id,booth_no,serial_no,polling_station,door_no,street_name,ward_no,welfare_schemes,photo_path,photo_url,face_enrolled',
+        'select=*',
         'order=id.desc',
         `limit=${limit}`,
         `offset=${offset}`,
@@ -196,7 +196,6 @@ export default async function handler(req, res) {
           `door_no.ilike.${enc}`,
           `epic_id.ilike.${enc}`,
           `phone.ilike.${enc}`,
-          `aadhaar_number.ilike.${enc}`,
           `street_name.ilike.${enc}`,
         ];
         if (pkey) orParts.push(`search_key.ilike.${encodeURIComponent(`*${pkey}*`)}`);
