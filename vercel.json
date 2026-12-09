@@ -3,13 +3,8 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://between-payment-union-productive.trycloudflare.com/api/:path*"
-    },
-    {
-      "source": "/uploads/:path*",
-      "destination": "https://between-payment-union-productive.trycloudflare.com/uploads/:path*"
+      "source": "/api/(.*)",
+      "destination": "/api/handler"
     }
   ]
 }
-
