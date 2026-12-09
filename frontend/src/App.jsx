@@ -343,45 +343,42 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Floating Bottom Dock */}
-      <div className="md:hidden fixed bottom-3 inset-x-3 z-40 print:hidden">
-        <nav className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.12)] grid grid-cols-5 px-1.5 py-1.5">
-          {[
-            { id: 'overview', label: 'Home', icon: LayoutDashboard },
-            { id: 'scan', label: 'Face', icon: ScanFace },
-            { id: 'qr', label: 'QR', icon: QrCode },
-            { id: 'directory', label: 'Voters', icon: Users },
-            { id: 'households', label: 'Houses', icon: Home },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => selectTab(tab.id)}
-                className="flex flex-col items-center justify-center gap-0.5 py-1 cursor-pointer group"
+      {/* Clean Classic Mobile Bottom Tab Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] print:hidden">
+        {[
+          { id: 'overview', label: 'Home', icon: LayoutDashboard },
+          { id: 'scan', label: 'Face', icon: ScanFace },
+          { id: 'qr', label: 'QR', icon: QrCode },
+          { id: 'directory', label: 'Voters', icon: Users },
+          { id: 'households', label: 'Houses', icon: Home },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => selectTab(tab.id)}
+              className="relative flex flex-col items-center justify-center py-2.5 gap-1 cursor-pointer"
+            >
+              {active && (
+                <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#FFD100]" />
+              )}
+              <Icon
+                className={`w-5 h-5 transition-colors ${
+                  active ? 'text-slate-900' : 'text-slate-400'
+                }`}
+              />
+              <span
+                className={`text-[10px] leading-none transition-colors ${
+                  active ? 'font-bold text-slate-900' : 'font-medium text-slate-400'
+                }`}
               >
-                <span
-                  className={`px-3 py-1 rounded-full transition-all ${
-                    active
-                      ? 'bg-[#FFD100] text-slate-950 shadow-2xs'
-                      : 'text-slate-400 group-hover:text-slate-700'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </span>
-                <span
-                  className={`text-[10px] tracking-tight transition ${
-                    active ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
-                  }`}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
