@@ -240,8 +240,47 @@ export default function App() {
 
         {activeTab === 'overview' && (
           <div className="space-y-6">
+            {/* Hero Quick-Action Banner */}
+            <div className="rounded-xl bg-gradient-to-r from-[#111827] via-[#1F2937] to-[#111827] text-white p-5 sm:p-6 border-2 border-[#FFD100] shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFD100] text-[#111827] text-[11px] font-extrabold uppercase tracking-wider">
+                  Ward No. 24 Command Center
+                </span>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+                  భీమవరం వార్డు 24 &mdash; డిజిటల్ సిటిజన్ &amp; ఓటర్ పోర్టల్
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  Instant Biometric Face Verification, QR Scanning, Electoral Roll Search &amp; e-EPIC Card Printing
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 md:flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => selectTab('scan')}
+                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#FFD100] hover:bg-yellow-300 text-[#111827] text-xs sm:text-sm font-extrabold transition cursor-pointer shadow-sm"
+                >
+                  <ScanFace className="w-4 h-4 shrink-0" />
+                  <span>Face Scan</span>
+                </button>
+                <button
+                  onClick={() => selectTab('qr')}
+                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-bold transition cursor-pointer"
+                >
+                  <QrCode className="w-4 h-4 shrink-0 text-[#FFD100]" />
+                  <span>QR Scan</span>
+                </button>
+                <button
+                  onClick={() => selectTab('directory')}
+                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-bold transition cursor-pointer"
+                >
+                  <Users className="w-4 h-4 shrink-0 text-[#FFD100]" />
+                  <span>Voters</span>
+                </button>
+              </div>
+            </div>
+
             {/* Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <StatCard
                 title="Total Citizens / Voters"
                 value={stats?.total_residents ?? '—'}
@@ -283,20 +322,33 @@ export default function App() {
                 </div>
                 <div className="p-5">
                   {stats?.booths?.length ? (
-                    <div className="space-y-2.5 mb-4">
-                      {stats.booths.map((b) => (
-                        <div
-                          key={b.booth_no}
-                          className="flex items-center justify-between text-sm p-2.5 rounded bg-yellow-50/70 border border-yellow-300"
-                        >
-                          <span className="font-semibold text-slate-900">
-                            Polling Station {b.booth_no}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded bg-[#111827] text-[#FFD100] text-xs font-bold">
-                            {b.count} voters
-                          </span>
-                        </div>
-                      ))}
+                    <div className="space-y-3 mb-5">
+                      {stats.booths.map((b) => {
+                        const pct = stats.total_residents
+                          ? Math.round((b.count / stats.total_residents) * 100)
+                          : 0;
+                        return (
+                          <div
+                            key={b.booth_no}
+                            className="p-3 rounded-lg bg-yellow-50/70 border border-yellow-300 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between text-sm">
+                              <span className="font-bold text-slate-900">
+                                Polling Station {b.booth_no}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded bg-[#111827] text-[#FFD100] text-xs font-bold">
+                                {b.count} voters ({pct}%)
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-yellow-200 overflow-hidden">
+                              <div
+                                className="h-full bg-[#111827] rounded-full"
+                                style={{ width: `${Math.min(100, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : null}
 
