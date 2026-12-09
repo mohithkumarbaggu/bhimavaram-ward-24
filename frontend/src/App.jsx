@@ -340,33 +340,45 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Frosted-Glass Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md text-slate-700 border-t border-slate-200 grid grid-cols-5 px-1 py-1 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] print:hidden">
-        {[
-          { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-          { id: 'scan', label: 'Face', icon: ScanFace },
-          { id: 'qr', label: 'QR', icon: QrCode },
-          { id: 'directory', label: 'Voters', icon: Users },
-          { id: 'households', label: 'Houses', icon: Home },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => selectTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition cursor-pointer ${
-                active
-                  ? 'bg-slate-900 text-[#FFD100]'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="w-4 h-4 mb-0.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile Floating Bottom Dock */}
+      <div className="md:hidden fixed bottom-3 inset-x-3 z-40 print:hidden">
+        <nav className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.12)] grid grid-cols-5 px-1.5 py-1.5">
+          {[
+            { id: 'overview', label: 'Home', icon: LayoutDashboard },
+            { id: 'scan', label: 'Face', icon: ScanFace },
+            { id: 'qr', label: 'QR', icon: QrCode },
+            { id: 'directory', label: 'Voters', icon: Users },
+            { id: 'households', label: 'Houses', icon: Home },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => selectTab(tab.id)}
+                className="flex flex-col items-center justify-center gap-0.5 py-1 cursor-pointer group"
+              >
+                <span
+                  className={`px-3 py-1 rounded-full transition-all ${
+                    active
+                      ? 'bg-[#FFD100] text-slate-950 shadow-2xs'
+                      : 'text-slate-400 group-hover:text-slate-700'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                </span>
+                <span
+                  className={`text-[10px] tracking-tight transition ${
+                    active ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                  }`}
+                >
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </div>
   );
 }
