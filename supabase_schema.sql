@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS public.residents (
     dob TEXT DEFAULT '',
     phone TEXT DEFAULT '',
     aadhaar_last4 TEXT DEFAULT '',
+    aadhaar_number TEXT DEFAULT '',
+    aadhaar_front_url TEXT DEFAULT '',
+    aadhaar_back_url TEXT DEFAULT '',
     epic_id TEXT DEFAULT '',
     booth_no TEXT DEFAULT '',
     serial_no TEXT DEFAULT '',
@@ -73,3 +76,4 @@ DROP POLICY IF EXISTS "Public read ward24-photos" ON storage.objects;
 CREATE POLICY "Public read ward24-photos"
 ON storage.objects FOR SELECT
 USING (bucket_id = 'ward24-photos');
+

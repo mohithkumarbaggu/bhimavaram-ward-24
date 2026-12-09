@@ -78,6 +78,13 @@ export const api = {
     });
   },
 
+  saveAadhaar: (residentId, payload) =>
+    request(`/api/residents/${residentId}/aadhaar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
   faceSearchBase64: (imageBase64, scanType = 'webcam', minConfidence = 80) => {
     const fd = new FormData();
     fd.append('image_base64', imageBase64);

@@ -174,6 +174,9 @@ export default function App() {
             confidence={verifiedData.confidence}
             onBack={() => setVerifiedData(null)}
             onSelectFamilyMember={openVerifiedById}
+            onResidentUpdated={(updated) =>
+              setVerifiedData((prev) => (prev ? { ...prev, resident: { ...prev.resident, ...updated } } : prev))
+            }
           />
         ) : (
           <>

@@ -35,5 +35,11 @@ def init_db():
             conn.execute(text("ALTER TABLE residents ADD COLUMN polling_station VARCHAR(300) DEFAULT ''"))
         if "search_key" not in cols:
             conn.execute(text("ALTER TABLE residents ADD COLUMN search_key VARCHAR(400) DEFAULT ''"))
+        if "aadhaar_number" not in cols:
+            conn.execute(text("ALTER TABLE residents ADD COLUMN aadhaar_number VARCHAR(20) DEFAULT ''"))
+        if "aadhaar_front_url" not in cols:
+            conn.execute(text("ALTER TABLE residents ADD COLUMN aadhaar_front_url VARCHAR(500) DEFAULT ''"))
+        if "aadhaar_back_url" not in cols:
+            conn.execute(text("ALTER TABLE residents ADD COLUMN aadhaar_back_url VARCHAR(500) DEFAULT ''"))
         conn.commit()
 

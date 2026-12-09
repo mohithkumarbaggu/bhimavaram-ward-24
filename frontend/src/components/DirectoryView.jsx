@@ -19,6 +19,7 @@ const EMPTY_FORM = {
   gender: 'Male',
   phone: '',
   aadhaar_last4: '',
+  aadhaar_number: '',
   epic_id: '',
   booth_no: '',
   serial_no: '',
@@ -117,6 +118,7 @@ export default function DirectoryView({
       gender: r.gender || 'Male',
       phone: r.phone || '',
       aadhaar_last4: r.aadhaar_last4 || '',
+      aadhaar_number: r.aadhaar_number || '',
       epic_id: r.epic_id || '',
       booth_no: r.booth_no || '',
       serial_no: r.serial_no || '',
@@ -578,12 +580,14 @@ export default function DirectoryView({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Aadhaar Last 4 Digits</label>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Full Aadhaar Number (12 Digits)</label>
                 <input
-                  maxLength={4}
-                  value={form.aadhaar_last4}
-                  onChange={(e) => setForm({ ...form, aadhaar_last4: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  maxLength={12}
+                  inputMode="numeric"
+                  value={form.aadhaar_number}
+                  onChange={(e) => setForm({ ...form, aadhaar_number: e.target.value.replace(/\D/g, '') })}
+                  placeholder="12-digit Aadhaar"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -638,6 +642,10 @@ export default function DirectoryView({
           onCaptureCam={captureEnrollCam}
           onStopCam={stopEnrollCam}
           enrollStatus={enrollStatus}
+          onResidentUpdated={(updated) => {
+            setDetailResident((prev) => ({ ...prev, ...updated }));
+            loadResidents();
+          }}
         />
       )}
     </div>

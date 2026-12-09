@@ -28,6 +28,7 @@ class ResidentBase(BaseModel):
     dob: str = ""
     phone: str = ""
     aadhaar_last4: str = ""
+    aadhaar_number: str = ""
     epic_id: str = ""
     booth_no: str = ""
     serial_no: str = ""
@@ -54,6 +55,7 @@ class ResidentUpdate(BaseModel):
     dob: Optional[str] = None
     phone: Optional[str] = None
     aadhaar_last4: Optional[str] = None
+    aadhaar_number: Optional[str] = None
     epic_id: Optional[str] = None
     booth_no: Optional[str] = None
     serial_no: Optional[str] = None

@@ -164,7 +164,7 @@ export default async function handler(req, res) {
       const offset = Math.max(0, parseInt(urlObj.searchParams.get('offset') || '0', 10));
 
       const params = [
-        'select=id,household_id,full_name,telugu_name,guardian_name,relation_to_head,age,gender,phone,epic_id,booth_no,serial_no,polling_station,door_no,street_name,ward_no,welfare_schemes,photo_path,photo_url,face_enrolled',
+        'select=id,household_id,full_name,telugu_name,guardian_name,relation_to_head,age,gender,phone,aadhaar_last4,aadhaar_number,aadhaar_front_url,aadhaar_back_url,epic_id,booth_no,serial_no,polling_station,door_no,street_name,ward_no,welfare_schemes,photo_path,photo_url,face_enrolled',
         'order=id.desc',
         `limit=${limit}`,
         `offset=${offset}`,
@@ -184,6 +184,7 @@ export default async function handler(req, res) {
           `door_no.ilike.${enc}`,
           `epic_id.ilike.${enc}`,
           `phone.ilike.${enc}`,
+          `aadhaar_number.ilike.${enc}`,
           `street_name.ilike.${enc}`,
         ];
         if (pkey) orParts.push(`search_key.ilike.${encodeURIComponent(`*${pkey}*`)}`);
@@ -222,6 +223,51 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       return res.status(200).send(pngBuffer);
+    }
+
+    // 6b. Resident Aadhaar Upload & Number Save
+    const aadhaarMatch = pathname.match(/^\/api\/residents\/(\d+)\/aadhaar$/);
+    if (aadhaarMatch && req.method === 'POST') {
+      const rid = aadhaarMatch[1];
+      const body = req.body || {};
+      const digits = String(body.aadhaar_number || '').replace(/\D/g, '');
+      if (digits && digits.length !== 12) {
+        return res.status(400).json({ detail: 'Aadhaar number must be exactly 12 digits.' });
+      }
+      const patch = {};
+      if (digits) {
+        patch.aadhaar_number = digits;
+        patch.aadhaar_last4 = digits.slice(-4);
+      }
+
+      for (const [field, col] of [
+        ['front_base64', 'aadhaar_front_url'],
+        ['back_base64', 'aadhaar_back_url'],
+      ]) {
+        if (body[field]) {
+          const b64 = String(body[field]).split(',').pop();
+          const buf = Buffer.from(b64, 'base64');
+          const side = field.split('_')[0];
+          const remotePath = `aadhaar/aadhaar_${rid}_${side}_${Date.now()}.jpg`;
+          await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+            method: 'POST',
+            headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+            body: buf,
+          });
+          patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}`;
+        }
+      }
+
+      if (Object.keys(patch).length > 0) {
+        await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+      }
+      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+      const r = data && data[0];
+      if (!r) return res.status(404).json({ detail: 'Resident not found' });
+      return res.status(200).json({ resident: formatResident(r) });
     }
 
     // 7. Single Resident Detail

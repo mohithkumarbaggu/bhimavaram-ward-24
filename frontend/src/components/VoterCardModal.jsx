@@ -1,5 +1,6 @@
 import { Camera, Download, Edit3, Printer, Upload, User, X } from 'lucide-react';
 import { assetUrl } from '../api';
+import AadhaarSection from './AadhaarSection';
 
 export default function VoterCardModal({
   resident,
@@ -12,6 +13,7 @@ export default function VoterCardModal({
   onCaptureCam,
   onStopCam,
   enrollStatus,
+  onResidentUpdated,
 }) {
   if (!resident) return null;
 
@@ -238,12 +240,20 @@ export default function VoterCardModal({
                   value={resident.phone || '—'}
                 />
                 <InfoRow
+                  label="ఆధార్ సంఖ్య / Aadhaar No."
+                  value={resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : '—')}
+                  mono
+                />
+                <InfoRow
                   label="పోలింగ్ కేంద్రం చిరునామా / Polling Station"
                   value={resident.polling_station || 'Bhimavaram Ward 24 Polling Station'}
                 />
               </dl>
             </div>
           </div>
+
+          {/* Aadhaar Number & Front/Back Photo Upload */}
+          <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
 
           {/* Face Biometric Enrollment Controls (hidden on print) */}
           {onEnrollFile && (

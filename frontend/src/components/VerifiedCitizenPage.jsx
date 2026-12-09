@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { assetUrl } from '../api';
+import AadhaarSection from './AadhaarSection';
 
 export default function VerifiedCitizenPage({
   resident,
@@ -16,6 +17,7 @@ export default function VerifiedCitizenPage({
   confidence = null,
   onBack,
   onSelectFamilyMember,
+  onResidentUpdated,
 }) {
   if (!resident) return null;
 
@@ -233,6 +235,11 @@ export default function VerifiedCitizenPage({
                 value={resident.polling_station || 'Bhimavaram Ward 24 Polling Station'}
               />
               <DetailRow label="ఫోన్ / Phone" value={resident.phone || '—'} />
+              <DetailRow
+                label="ఆధార్ సంఖ్య / Aadhaar No."
+                value={resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : '—')}
+                mono
+              />
               {resident.household?.ration_card_no && (
                 <DetailRow
                   label="రేషన్ కార్డ్ / Ration Card"
@@ -247,6 +254,9 @@ export default function VerifiedCitizenPage({
               )}
             </div>
           </div>
+
+          {/* Aadhaar Number & Front/Back Document Upload */}
+          <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
 
           {/* Linked Household Members */}
           {resident.family_members?.length > 0 && (

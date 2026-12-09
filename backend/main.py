@@ -80,6 +80,9 @@ def serialize_resident(r: Resident, include_household: bool = True) -> Dict[str,
         "dob": r.dob or "",
         "phone": r.phone or "",
         "aadhaar_last4": r.aadhaar_last4 or "",
+        "aadhaar_number": r.aadhaar_number or "",
+        "aadhaar_front_url": f"/uploads/photos/{Path(r.aadhaar_front_url).name}" if r.aadhaar_front_url and not r.aadhaar_front_url.startswith("/") and not r.aadhaar_front_url.startswith("http") else (r.aadhaar_front_url or None),
+        "aadhaar_back_url": f"/uploads/photos/{Path(r.aadhaar_back_url).name}" if r.aadhaar_back_url and not r.aadhaar_back_url.startswith("/") and not r.aadhaar_back_url.startswith("http") else (r.aadhaar_back_url or None),
         "epic_id": r.epic_id or "",
         "booth_no": r.booth_no or "",
         "serial_no": r.serial_no or "",
@@ -241,6 +244,7 @@ def list_residents(
             Resident.door_no.ilike(term),
             Resident.street_name.ilike(term),
             Resident.phone.ilike(term),
+            Resident.aadhaar_number.ilike(term),
             Resident.epic_id.ilike(term),
             Resident.booth_no.ilike(term),
             Resident.occupation.ilike(term),
@@ -341,7 +345,8 @@ def create_resident(payload: ResidentCreate, db: Session = Depends(get_db)):
         gender=payload.gender.strip(),
         dob=payload.dob.strip(),
         phone=payload.phone.strip(),
-        aadhaar_last4=payload.aadhaar_last4.strip()[:4],
+        aadhaar_last4=(payload.aadhaar_number.strip()[-4:] if payload.aadhaar_number.strip() else payload.aadhaar_last4.strip()[:4]),
+        aadhaar_number=payload.aadhaar_number.strip(),
         epic_id=payload.epic_id.strip().upper(),
         booth_no=payload.booth_no.strip(),
         serial_no=payload.serial_no.strip(),
@@ -427,6 +432,40 @@ async def enroll_face(
         "resident": serialize_resident(res),
         "detection": meta,
     }
+
+
+@app.post("/api/residents/{resident_id}/aadhaar")
+def update_resident_aadhaar(
+    resident_id: int,
+    payload: Dict[str, Any],
+    db: Session = Depends(get_db),
+):
+    res = db.query(Resident).filter(Resident.id == resident_id).first()
+    if not res:
+        raise HTTPException(status_code=404, detail="Resident not found")
+
+    aadhaar_num = "".join(c for c in str(payload.get("aadhaar_number", "")) if c.isdigit())
+    if aadhaar_num:
+        if len(aadhaar_num) != 12:
+            raise HTTPException(status_code=400, detail="Aadhaar number must be exactly 12 digits.")
+        res.aadhaar_number = aadhaar_num
+        res.aadhaar_last4 = aadhaar_num[-4:]
+
+    aadhaar_dir = PHOTOS_DIR / "aadhaar"
+    aadhaar_dir.mkdir(parents=True, exist_ok=True)
+
+    for side, attr in [("front_base64", "aadhaar_front_url"), ("back_base64", "aadhaar_back_url")]:
+        b64 = payload.get(side)
+        if b64:
+            raw_b64 = str(b64).split(",", 1)[-1]
+            img_bytes = base64.b64decode(raw_b64)
+            fname = f"aadhaar_{resident_id}_{side.split('_')[0]}_{uuid.uuid4().hex[:6]}.jpg"
+            (aadhaar_dir / fname).write_bytes(img_bytes)
+            setattr(res, attr, f"/uploads/photos/aadhaar/{fname}")
+
+    db.commit()
+    db.refresh(res)
+    return {"resident": serialize_resident(res)}
 
 
 @app.post("/api/face-search")

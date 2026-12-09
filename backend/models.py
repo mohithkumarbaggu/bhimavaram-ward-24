@@ -52,6 +52,9 @@ class Resident(Base):
     dob = Column(String(32), default="")
     phone = Column(String(32), index=True, default="")
     aadhaar_last4 = Column(String(8), default="")
+    aadhaar_number = Column(String(20), index=True, default="")
+    aadhaar_front_url = Column(String(500), default="")
+    aadhaar_back_url = Column(String(500), default="")
 
     # Voter / Ward Roll fields
     epic_id = Column(String(64), index=True, default="")
