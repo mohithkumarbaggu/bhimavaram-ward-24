@@ -988,6 +988,28 @@ def change_passcode(payload: Dict[str, str]):
     return {"updated": True}
 
 
+@app.get("/api/supabase/status")
+def supabase_status():
+    from supabase_sync import get_supabase_config
+    cfg = get_supabase_config()
+    return {
+        "supabase_url": cfg["url"],
+        "has_secret_key": cfg["key"].startswith("sb_secret_") or len(cfg["key"]) > 100,
+    }
+
+
+@app.post("/api/supabase/sync")
+def trigger_supabase_sync(
+    upload_photos: bool = Query(True),
+    upload_pdfs: bool = Query(True),
+):
+    from supabase_sync import sync_all_to_supabase
+    try:
+        return sync_all_to_supabase(upload_photos=upload_photos, upload_pdfs=upload_pdfs)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
 FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
 if FRONTEND_DIST.exists():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
