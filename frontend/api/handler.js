@@ -1,5 +1,5 @@
-const crypto = require('crypto');
-const QRCode = require('qrcode');
+import crypto from 'crypto';
+import QRCode from 'qrcode';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://oyvxjmqnuipekqymmhsm.supabase.co').replace(/\/+$/, '');
 const SUPABASE_KEY =
@@ -78,7 +78,7 @@ function formatResident(r) {
   };
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
