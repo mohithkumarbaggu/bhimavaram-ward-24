@@ -29,8 +29,8 @@ export default function ImportExportView({ onDataChanged }) {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Bulk Import */}
       <div className="bg-white rounded-lg border border-slate-300 shadow-2xs p-6 space-y-4">
-        <div className="flex items-center gap-3 pb-3 border-b-2 border-[#0F3057]">
-          <div className="p-2 rounded bg-[#0F3057] text-white">
+        <div className="flex items-center gap-3 pb-3 border-b-2 border-[#111827]">
+          <div className="p-2 rounded bg-[#111827] text-white">
             <Upload className="w-5 h-5" />
           </div>
           <div>

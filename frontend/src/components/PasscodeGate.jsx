@@ -30,32 +30,32 @@ export default function PasscodeGate({ onUnlock }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6F9]">
-      {/* National Tricolor Accent */}
-      <div className="h-1.5 w-full grid grid-cols-3">
-        <div className="bg-[#FF9933]" />
-        <div className="bg-white" />
-        <div className="bg-[#138808]" />
+    <div className="min-h-screen flex flex-col bg-[#FFFDF2]">
+      {/* TDP Yellow & Black Accent */}
+      <div className="h-2 w-full grid grid-cols-3">
+        <div className="bg-[#FFD100]" />
+        <div className="bg-[#111827]" />
+        <div className="bg-[#FFD100]" />
       </div>
 
       {/* Utility Strip */}
-      <div className="bg-[#0B2545] text-slate-200 text-[11px] py-1.5 px-4 text-center font-medium tracking-wide">
-        GOVERNMENT OF ANDHRA PRADESH &bull; BHIMAVARAM MUNICIPALITY (WARD NO. 24)
+      <div className="bg-[#111827] text-[#FFD100] text-[11px] py-1.5 px-4 text-center font-bold tracking-wide">
+        తెలుగుదేశం పార్టీ &bull; BHIMAVARAM MUNICIPALITY (WARD NO. 24)
       </div>
 
       <div className="flex-1 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-xl border border-slate-300 shadow-lg overflow-hidden">
-          <div className="bg-[#0F3057] text-white px-6 py-5 text-center border-b-4 border-[#FF9933]">
-            <div className="w-12 h-12 mx-auto rounded-lg bg-[#0B2545] text-[#FF9933] border-2 border-[#D4AF37] flex items-center justify-center mb-3">
+        <div className="w-full max-w-md bg-white rounded-xl border-2 border-[#111827] shadow-lg overflow-hidden">
+          <div className="bg-[#FFD100] text-[#111827] px-6 py-5 text-center border-b-4 border-[#111827]">
+            <div className="w-12 h-12 mx-auto rounded-lg bg-[#111827] text-[#FFD100] border-2 border-white flex items-center justify-center mb-3">
               <Landmark className="w-6 h-6" />
             </div>
-            <p className="text-xs font-bold text-[#FF9933] tracking-wide">
+            <p className="text-xs font-extrabold text-[#111827] tracking-wide">
               భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
             </p>
             <h1 className="text-lg font-extrabold tracking-tight mt-0.5">
               AUTHORIZED ACCESS ONLY
             </h1>
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="text-xs text-slate-800 font-medium mt-1">
               Enter Ward 24 Portal Passcode to continue
             </p>
           </div>
@@ -74,7 +74,7 @@ export default function PasscodeGate({ onUnlock }) {
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="Enter passcode"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
                 />
                 <button
                   type="button"
@@ -96,12 +96,12 @@ export default function PasscodeGate({ onUnlock }) {
             <button
               type="submit"
               disabled={loading || !passcode.trim()}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white text-sm font-bold transition cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#111827] hover:bg-black disabled:opacity-40 text-[#FFD100] text-sm font-bold transition cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <KeyRound className="w-4 h-4 text-[#FF9933]" />
+                <KeyRound className="w-4 h-4 text-[#FFD100]" />
               )}
               Unlock Ward 24 Portal
             </button>

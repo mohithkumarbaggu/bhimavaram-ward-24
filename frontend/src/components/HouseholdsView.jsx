@@ -70,12 +70,12 @@ export default function HouseholdsView({ onOpenResident, onDataChanged }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search households by door no, street, code, or ration card..."
-            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#111827]"
           />
         </div>
         <button
           onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0F3057] hover:bg-[#0B2545] text-white text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-sm font-semibold cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Household

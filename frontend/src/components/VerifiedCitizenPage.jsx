@@ -47,7 +47,7 @@ export default function VerifiedCitizenPage({
       <div className="bg-white rounded-lg border border-slate-300 shadow-2xs px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#0F3057] hover:bg-[#0B2545] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-xs sm:text-sm font-semibold cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Scanner
@@ -73,11 +73,11 @@ export default function VerifiedCitizenPage({
       </div>
 
       {/* Official Government Verification Sheet */}
-      <div className="bg-white rounded-lg border-2 border-[#0F3057] shadow-sm overflow-hidden print:border print:shadow-none">
+      <div className="bg-white rounded-lg border-2 border-[#111827] shadow-sm overflow-hidden print:border print:shadow-none">
         {/* Verified Status Strip */}
-        <div className="bg-[#0F3057] text-white px-5 py-3.5 border-b-4 border-[#FF9933] flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#111827] text-white px-5 py-3.5 border-b-4 border-[#FFD100] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-[#FF9933] shrink-0" />
+            <ShieldCheck className="w-6 h-6 text-[#FFD100] shrink-0" />
             <div>
               <p className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
                 Government of Andhra Pradesh &bull; Bhimavaram Municipality
@@ -207,7 +207,7 @@ export default function VerifiedCitizenPage({
           {/* Complete Official Details Table */}
           <div className="rounded-lg border border-slate-300 overflow-hidden">
             <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-300">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F3057]">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
                 Official Citizen &amp; Electoral Roll Details
               </h3>
             </div>
@@ -251,8 +251,8 @@ export default function VerifiedCitizenPage({
           {/* Linked Household Members */}
           {resident.family_members?.length > 0 && (
             <div className="rounded-lg border border-slate-300 overflow-hidden">
-              <div className="bg-[#0F3057] text-white px-4 py-2.5 flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#FF9933]" />
+              <div className="bg-[#111827] text-white px-4 py-2.5 flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#FFD100]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider">
                   Household / Same Door No. Family Members ({resident.family_members.length})
                 </h3>
@@ -267,7 +267,7 @@ export default function VerifiedCitizenPage({
                     <div className="flex items-center gap-3">
                       <Home className="w-4 h-4 text-slate-400 shrink-0" />
                       <div>
-                        <p className="font-bold text-[#0F3057]">{m.full_name}</p>
+                        <p className="font-bold text-[#111827]">{m.full_name}</p>
                         <p className="text-xs text-slate-500">
                           {m.relation_to_head || 'Member'} &middot; {m.age ?? '—'} yrs &middot; {m.gender || '—'}
                         </p>

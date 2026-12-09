@@ -271,22 +271,22 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
       {/* Main Government Biometric Kiosk Card */}
       <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#0F3057] text-white border-b-2 border-[#FF9933] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-white/10 text-[#FF9933] shrink-0">
+            <div className="p-2 rounded-lg bg-[#111827] text-[#FFD100] shrink-0">
               <ScanFace className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Biometric Face Verification
               </h2>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-slate-800 truncate">
                 Bhimavaram Ward 24 &bull; Minimum {minConfidence}% Match Required
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 text-emerald-300 text-xs font-semibold shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827] text-[#FFD100] text-xs font-semibold shrink-0">
             <ShieldCheck className="w-3.5 h-3.5" />
             Offline AI
           </span>
@@ -312,7 +312,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
           )}
           {!cameraActive && !previewUrl && (
             <div className="text-center px-6 py-10 max-w-sm">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-[#FF9933]">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-[#FFD100]">
                 <Camera className="w-8 h-8" />
               </div>
               <p className="text-white text-sm sm:text-base font-semibold">
@@ -323,7 +323,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
               </p>
               <button
                 onClick={() => startCamera()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF9933] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFD100] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
               >
                 <Camera className="w-4 h-4" />
                 Start Camera
@@ -334,7 +334,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
           {/* Face Alignment Oval Guide when camera is active */}
           {cameraActive && (
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div className="w-44 h-56 sm:w-52 sm:h-64 rounded-full border-2 border-dashed border-[#FF9933]/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.35)]" />
+              <div className="w-44 h-56 sm:w-52 sm:h-64 rounded-full border-2 border-dashed border-[#FFD100]/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.35)]" />
             </div>
           )}
 
@@ -370,8 +370,8 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
           )}
 
           {scanning && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#0F3057]/90 backdrop-blur text-white px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 border border-white/15">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF9933]" />
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#111827]/90 backdrop-blur text-white px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 border border-white/15">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FFD100]" />
               Matching against Ward 24 records...
             </div>
           )}
@@ -394,15 +394,15 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             ) : (
               <button
                 onClick={() => startCamera()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] text-white text-sm font-bold whitespace-nowrap transition cursor-pointer sm:flex-1"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#111827] hover:bg-[#000000] text-white text-sm font-bold whitespace-nowrap transition cursor-pointer sm:flex-1"
               >
-                <Camera className="w-4 h-4 shrink-0 text-[#FF9933]" />
+                <Camera className="w-4 h-4 shrink-0 text-[#FFD100]" />
                 Start Camera
               </button>
             )}
 
             <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition sm:flex-1">
-              <Upload className="w-4 h-4 shrink-0 text-[#0F3057]" />
+              <Upload className="w-4 h-4 shrink-0 text-[#111827]" />
               Upload Photo
               <input
                 type="file"
@@ -416,7 +416,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200 text-xs text-slate-600">
             <div className="flex items-center gap-3">
               <span>
-                Min Accuracy: <strong className="text-[#0F3057]">{minConfidence}%</strong>
+                Min Accuracy: <strong className="text-[#111827]">{minConfidence}%</strong>
               </span>
               <input
                 type="range"
@@ -425,7 +425,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                 step="1"
                 value={minConfidence}
                 onChange={(e) => setMinConfidence(parseInt(e.target.value, 10))}
-                className="w-28 sm:w-36 accent-[#0F3057]"
+                className="w-28 sm:w-36 accent-[#111827]"
               />
             </div>
 
@@ -435,7 +435,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                   type="checkbox"
                   checked={autoScan}
                   onChange={(e) => setAutoScan(e.target.checked)}
-                  className="rounded border-slate-300 text-[#0F3057]"
+                  className="rounded border-slate-300 text-[#111827]"
                 />
                 Auto-scan every 2.5s
               </label>
@@ -484,12 +484,12 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                 value={voterIdInput}
                 onChange={(e) => setVoterIdInput(e.target.value)}
                 placeholder="Enter Voter ID / EPIC No. (e.g. IMH0104232)"
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#111827]"
               />
               <button
                 type="submit"
                 disabled={voterLookupLoading || !voterIdInput.trim()}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white text-sm font-bold cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#111827] hover:bg-[#000000] disabled:opacity-40 text-white text-sm font-bold cursor-pointer"
               >
                 {voterLookupLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -526,7 +526,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                   <button
                     type="button"
                     onClick={() => setCardResident(voterLookupResult)}
-                    className="px-3 py-1.5 rounded bg-[#0F3057] text-white text-xs font-bold shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 rounded bg-[#111827] text-white text-xs font-bold shrink-0 cursor-pointer"
                   >
                     e-EPIC Card
                   </button>
@@ -560,7 +560,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             {capturedBase64 && result.face_detected && (
               <div className="pt-3 border-t border-slate-200 space-y-2">
                 <p className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                  <UserPlus className="w-3.5 h-3.5 text-[#0F3057]" />
+                  <UserPlus className="w-3.5 h-3.5 text-[#111827]" />
                   Or Enroll Captured Face to Resident
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -579,7 +579,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                   <button
                     onClick={handleQuickEnroll}
                     disabled={!enrollTargetId || enrolling}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#111827] hover:bg-[#000000] disabled:opacity-40 text-white text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     Enroll Face
                   </button>
@@ -594,15 +594,15 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
       {!showNotFound && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#0F3057] block mb-0.5">1. Align Face</span>
+            <span className="font-bold text-[#111827] block mb-0.5">1. Align Face</span>
             <p className="text-slate-500">Center the citizen&rsquo;s face inside the oval guide in clear light.</p>
           </div>
           <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#0F3057] block mb-0.5">2. Capture &amp; Match</span>
+            <span className="font-bold text-[#111827] block mb-0.5">2. Capture &amp; Match</span>
             <p className="text-slate-500">Verifies against 2,642 local Ward 24 biometric profiles (&ge;80%).</p>
           </div>
           <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#0F3057] block mb-0.5">3. Official Record</span>
+            <span className="font-bold text-[#111827] block mb-0.5">3. Official Record</span>
             <p className="text-slate-500">Automatically opens full e-EPIC &amp; household verification sheet.</p>
           </div>
         </div>

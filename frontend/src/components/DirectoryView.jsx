@@ -230,7 +230,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name, guardian, door no, street, phone, or EPIC ID..."
-            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#111827]"
           />
         </div>
 
@@ -258,7 +258,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
 
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0F3057] hover:bg-[#0B2545] text-white text-sm font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-sm font-semibold transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Add Resident
@@ -305,7 +305,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
                     )}
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5 truncate">
-                    EPIC: <span className="font-mono font-semibold text-[#0F3057]">{r.epic_id || '—'}</span> &middot; Door {r.door_no || '—'}
+                    EPIC: <span className="font-mono font-semibold text-[#111827]">{r.epic_id || '—'}</span> &middot; Door {r.door_no || '—'}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     {r.age ? `${r.age} yrs` : '—'} &middot; {r.gender || '—'} &middot; Booth {r.booth_no || '24/2'}
@@ -319,7 +319,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
         <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#0F3057] text-white text-xs uppercase tracking-wider">
+              <tr className="bg-[#111827] text-white text-xs uppercase tracking-wider">
                 <th className="py-3 px-4 font-semibold">Resident</th>
                 <th className="py-3 px-4 font-semibold">Door No. &amp; Street</th>
                 <th className="py-3 px-4 font-semibold">Voter / EPIC</th>
@@ -440,7 +440,7 @@ export default function DirectoryView({ selectedResidentId, onClearSelected, onD
               <button
                 onClick={() => setPage((p) => ((p + 1) * PAGE_SIZE < total ? p + 1 : p))}
                 disabled={(page + 1) * PAGE_SIZE >= total}
-                className="px-3 py-1.5 rounded bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded bg-[#111827] hover:bg-[#000000] disabled:opacity-40 text-white font-semibold cursor-pointer"
               >
                 Next
               </button>

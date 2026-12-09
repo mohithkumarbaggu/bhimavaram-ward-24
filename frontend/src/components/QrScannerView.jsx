@@ -157,22 +157,22 @@ export default function QrScannerView({ onVerified }) {
       {/* Main Government QR Kiosk Card */}
       <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#0F3057] text-white border-b-2 border-[#FF9933] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-white/10 text-[#FF9933] shrink-0">
+            <div className="p-2 rounded-lg bg-[#111827] text-[#FFD100] shrink-0">
               <QrCode className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Digital QR &amp; EPIC Verification
               </h2>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-slate-800 truncate">
                 Scan Ward 24 QR card, e-EPIC QR, or enter Voter ID
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 text-emerald-300 text-xs font-semibold shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827] text-[#FFD100] text-xs font-semibold shrink-0">
             <ShieldCheck className="w-3.5 h-3.5" />
             Instant Lookup
           </span>
@@ -189,7 +189,7 @@ export default function QrScannerView({ onVerified }) {
           />
           {!cameraActive && (
             <div className="text-center px-6 py-10 max-w-sm">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 border border-white/15 flex items-center justify-center text-[#FF9933]">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 border border-white/15 flex items-center justify-center text-[#FFD100]">
                 <QrCode className="w-8 h-8" />
               </div>
               <p className="text-white text-sm sm:text-base font-semibold">
@@ -200,7 +200,7 @@ export default function QrScannerView({ onVerified }) {
               </p>
               <button
                 onClick={() => startCamera()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF9933] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFD100] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
               >
                 <Camera className="w-4 h-4" />
                 Start QR Camera
@@ -247,7 +247,7 @@ export default function QrScannerView({ onVerified }) {
         <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition">
-              <Upload className="w-4 h-4 text-[#0F3057]" />
+              <Upload className="w-4 h-4 text-[#111827]" />
               Upload QR Image
               <input
                 type="file"
@@ -269,12 +269,12 @@ export default function QrScannerView({ onVerified }) {
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Or enter Voter ID / EPIC No. (e.g. IMH0104232)"
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#0F3057]"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#111827]"
               />
               <button
                 type="submit"
                 disabled={loading || !manualCode.trim()}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F3057] hover:bg-[#0B2545] disabled:opacity-40 text-white text-sm font-bold whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#111827] hover:bg-[#000000] disabled:opacity-40 text-white text-sm font-bold whitespace-nowrap cursor-pointer"
               >
                 <Search className="w-4 h-4" />
                 {loading ? 'Checking...' : 'Verify'}
@@ -300,15 +300,15 @@ export default function QrScannerView({ onVerified }) {
       {/* 3-Step Guide */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-          <span className="font-bold text-[#0F3057] block mb-0.5">1. Scan QR Code</span>
+          <span className="font-bold text-[#111827] block mb-0.5">1. Scan QR Code</span>
           <p className="text-slate-500">Supports both Ward 24 QR cards and official ECI e-EPIC QR codes.</p>
         </div>
         <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-          <span className="font-bold text-[#0F3057] block mb-0.5">2. Or Enter EPIC ID</span>
+          <span className="font-bold text-[#111827] block mb-0.5">2. Or Enter EPIC ID</span>
           <p className="text-slate-500">Type any 10-character Voter ID to verify immediately without a camera.</p>
         </div>
         <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-          <span className="font-bold text-[#0F3057] block mb-0.5">3. Full Citizen Sheet</span>
+          <span className="font-bold text-[#111827] block mb-0.5">3. Full Citizen Sheet</span>
           <p className="text-slate-500">Opens complete bilingual voter card, polling booth, and family members.</p>
         </div>
       </div>

@@ -91,46 +91,44 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6F9]">
-      {/* National Tricolor Top Accent */}
-      <div className="h-1.5 w-full grid grid-cols-3 print:hidden">
-        <div className="bg-[#FF9933]" />
-        <div className="bg-white" />
-        <div className="bg-[#138808]" />
+    <div className="min-h-screen flex flex-col bg-[#FFFDF2]">
+      {/* TDP Yellow & Black Top Accent */}
+      <div className="h-2 w-full grid grid-cols-3 print:hidden">
+        <div className="bg-[#FFD100]" />
+        <div className="bg-[#111827]" />
+        <div className="bg-[#FFD100]" />
       </div>
 
-      {/* Government Utility Bar */}
-      <div className="bg-[#0B2545] text-slate-200 text-[11px] py-1.5 px-3 sm:px-6 border-b border-slate-700/60 print:hidden">
+      {/* Utility Bar */}
+      <div className="bg-[#111827] text-yellow-100 text-[11px] py-1.5 px-3 sm:px-6 border-b border-yellow-500/40 print:hidden">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-medium tracking-wide truncate">
-            <span className="hidden sm:inline">ఆంధ్రప్రదేశ్ ప్రభుత్వం</span>
+          <div className="flex items-center gap-1.5 font-semibold tracking-wide truncate">
+            <span className="hidden sm:inline text-[#FFD100]">తెలుగుదేశం పార్టీ</span>
             <span className="hidden sm:inline text-slate-500">|</span>
-            <span className="uppercase truncate">Govt. of Andhra Pradesh &bull; Bhimavaram</span>
+            <span className="uppercase truncate">Bhimavaram Municipality &bull; Ward No. 24</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span className="sm:hidden">Offline</span>
-              <span className="hidden sm:inline">Local Offline Server Active</span>
+            <span className="inline-flex items-center gap-1.5 text-[#FFD100] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FFD100]" />
+              <span className="sm:hidden">Live</span>
+              <span className="hidden sm:inline">Ward 24 Portal Active</span>
             </span>
-            <span className="hidden md:inline text-slate-400">|</span>
-            <span className="hidden md:inline text-slate-300">AC-59 Bhimavaram</span>
           </div>
         </div>
       </div>
 
-      {/* Official Department Header */}
-      <header className="bg-white border-b border-slate-300 shadow-2xs sticky top-0 z-30 print:hidden">
+      {/* Official Header */}
+      <header className="bg-white border-b-2 border-[#111827] shadow-2xs sticky top-0 z-30 print:hidden">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-[#0F3057] text-[#FF9933] border-2 border-[#D4AF37] flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-[#FFD100] text-[#111827] border-2 border-[#111827] flex items-center justify-center shadow-xs shrink-0">
               <Landmark className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-bold text-[#0F3057] truncate">
-                భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
+              <p className="text-[11px] sm:text-xs font-extrabold text-[#B45309] truncate">
+                భీమవరం పురపాలక సంఘం &mdash; వార్డు 24 (తెలుగుదేశం)
               </p>
-              <h1 className="text-sm sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">
+              <h1 className="text-sm sm:text-xl font-extrabold text-[#111827] tracking-tight truncate">
                 BHIMAVARAM &mdash; WARD NO. 24
               </h1>
               <p className="hidden sm:block text-xs text-slate-600">
@@ -141,11 +139,11 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setActiveTab('import')}
+              onClick={() => selectTab('import')}
               className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded border text-[11px] font-semibold cursor-pointer ${
                 activeTab === 'import'
-                  ? 'bg-[#0F3057] text-white border-[#0F3057]'
-                  : 'bg-slate-50 text-slate-700 border-slate-300'
+                  ? 'bg-[#111827] text-[#FFD100] border-[#111827]'
+                  : 'bg-yellow-50 text-[#111827] border-yellow-400'
               }`}
               title="Import / Export"
             >
@@ -160,11 +158,11 @@ export default function App() {
               <Lock className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lock</span>
             </button>
-            <div className="hidden md:block px-3.5 py-2 rounded-md bg-slate-50 border border-slate-300 text-right">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="hidden md:block px-3.5 py-2 rounded-md bg-yellow-50 border border-yellow-400 text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
                 Total Enrolled Voters
               </p>
-              <p className="text-base font-extrabold text-[#0F3057]">
+              <p className="text-base font-extrabold text-[#111827]">
                 {stats?.total_residents ?? '—'}{' '}
                 <span className="text-xs font-semibold text-emerald-700">
                   ({stats?.enrolled_faces ?? 0} Face IDs)
@@ -174,8 +172,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Desktop Official Navy Navigation Bar */}
-        <nav className="hidden md:block bg-[#0F3057] text-white border-t border-[#1B4370]">
+        {/* Desktop TDP Yellow Navigation Bar */}
+        <nav className="hidden md:block bg-[#FFD100] text-[#111827] border-t border-yellow-400">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1">
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -184,10 +182,10 @@ export default function App() {
                 <button
                   key={tab.id}
                   onClick={() => selectTab(tab.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold transition whitespace-nowrap cursor-pointer border-b-3 ${
+                  className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold transition whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#174276] text-white border-[#FF9933]'
-                      : 'text-slate-200 border-transparent hover:bg-[#163D6B] hover:text-white'
+                      ? 'bg-[#111827] text-[#FFD100]'
+                      : 'text-[#111827] hover:bg-yellow-300/70'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -199,10 +197,10 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Official Notice Strip */}
-      <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-6 py-1.5 sm:py-2 text-[11px] sm:text-xs text-amber-950 print:hidden">
+      {/* Notice Strip */}
+      <div className="bg-yellow-50 border-b border-yellow-300 px-3 sm:px-6 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-900 print:hidden">
         <div className="max-w-7xl mx-auto flex items-center gap-2">
-          <span className="px-1.5 py-0.5 rounded bg-[#0F3057] text-white font-bold text-[10px] uppercase tracking-wider shrink-0">
+          <span className="px-1.5 py-0.5 rounded bg-[#111827] text-[#FFD100] font-bold text-[10px] uppercase tracking-wider shrink-0">
             Notice
           </span>
           <p className="truncate font-medium">
@@ -248,37 +246,37 @@ export default function App() {
                 title="Total Citizens / Voters"
                 value={stats?.total_residents ?? '—'}
                 icon={Users}
-                accent="border-l-4 border-l-[#0F3057]"
-                iconBg="bg-[#0F3057]/10 text-[#0F3057]"
+                accent="border-l-4 border-l-[#FFD100]"
+                iconBg="bg-yellow-100 text-[#111827]"
               />
               <StatCard
                 title="Biometric Face IDs"
                 value={stats?.enrolled_faces ?? '—'}
                 icon={ShieldCheck}
-                accent="border-l-4 border-l-[#138808]"
-                iconBg="bg-emerald-50 text-[#138808]"
+                accent="border-l-4 border-l-[#111827]"
+                iconBg="bg-slate-100 text-[#111827]"
               />
               <StatCard
                 title="Registered Households"
                 value={stats?.total_households ?? '—'}
                 icon={Home}
-                accent="border-l-4 border-l-[#FF9933]"
-                iconBg="bg-amber-50 text-amber-700"
+                accent="border-l-4 border-l-[#FFD100]"
+                iconBg="bg-yellow-100 text-[#111827]"
               />
               <StatCard
                 title="EPIC Cards Linked"
                 value={stats?.voters_linked ?? '—'}
                 icon={Vote}
-                accent="border-l-4 border-l-sky-700"
-                iconBg="bg-sky-50 text-sky-700"
+                accent="border-l-4 border-l-[#111827]"
+                iconBg="bg-slate-100 text-[#111827]"
               />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Polling & Street Breakdown */}
               <div className="bg-white rounded-lg border border-slate-300 shadow-2xs overflow-hidden">
-                <div className="px-5 py-3 bg-[#0F3057] text-white flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#FF9933]" />
+                <div className="px-5 py-3 bg-[#111827] text-[#FFD100] border-b-2 border-[#FFD100] flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[#FFD100]" />
                   <h3 className="font-bold text-sm uppercase tracking-wide">
                     Ward 24 Polling Booths &amp; Localities
                   </h3>
@@ -289,12 +287,12 @@ export default function App() {
                       {stats.booths.map((b) => (
                         <div
                           key={b.booth_no}
-                          className="flex items-center justify-between text-sm p-2.5 rounded bg-slate-50 border border-slate-200"
+                          className="flex items-center justify-between text-sm p-2.5 rounded bg-yellow-50/70 border border-yellow-300"
                         >
-                          <span className="font-semibold text-slate-800">
+                          <span className="font-semibold text-slate-900">
                             Polling Station {b.booth_no}
                           </span>
-                          <span className="px-2.5 py-0.5 rounded bg-[#0F3057] text-white text-xs font-bold">
+                          <span className="px-2.5 py-0.5 rounded bg-[#111827] text-[#FFD100] text-xs font-bold">
                             {b.count} voters
                           </span>
                         </div>
@@ -324,8 +322,8 @@ export default function App() {
 
               {/* Recent Face Scan Logs */}
               <div className="bg-white rounded-lg border border-slate-300 shadow-2xs overflow-hidden">
-                <div className="px-5 py-3 bg-[#0F3057] text-white flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#FF9933]" />
+                <div className="px-5 py-3 bg-[#111827] text-[#FFD100] border-b-2 border-[#FFD100] flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-[#FFD100]" />
                   <h3 className="font-bold text-sm uppercase tracking-wide">
                     Recent Verification Logs
                   </h3>
@@ -342,7 +340,7 @@ export default function App() {
                             {log.matched_resident ? (
                               <button
                                 onClick={() => openResidentInDirectory(log.matched_resident.id)}
-                                className="font-bold text-[#0F3057] hover:underline cursor-pointer"
+                                className="font-bold text-[#111827] hover:underline cursor-pointer"
                               >
                                 {log.matched_resident.full_name}
                               </button>
@@ -396,20 +394,20 @@ export default function App() {
         )}
       </main>
 
-      {/* Official Government Footer (Desktop) */}
-      <footer className="hidden md:block bg-[#0B2545] text-slate-300 text-xs py-4 px-4 sm:px-6 border-t-4 border-[#FF9933] print:hidden">
+      {/* Footer (Desktop) */}
+      <footer className="hidden md:block bg-[#111827] text-slate-300 text-xs py-4 px-4 sm:px-6 border-t-4 border-[#FFD100] print:hidden">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <p>
-            &copy; 2026 Bhimavaram Municipality &mdash; Ward No. 24 Secretariat, West Godavari District, Andhra Pradesh.
+            &copy; 2026 Bhimavaram Municipality &mdash; Ward No. 24, West Godavari District, Andhra Pradesh.
           </p>
-          <p className="text-slate-400">
-            100% Offline Local Database &bull; Biometric &amp; QR Citizen Portal
+          <p className="text-[#FFD100] font-semibold">
+            Telugu Desam Party &bull; Citizen &amp; Electoral Portal
           </p>
         </div>
       </footer>
 
-      {/* Mobile Bottom App Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0F3057] text-white border-t-2 border-[#FF9933] grid grid-cols-5 shadow-lg print:hidden">
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFD100] text-[#111827] border-t-2 border-[#111827] grid grid-cols-5 shadow-lg print:hidden">
         {[
           { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
           { id: 'scan', label: 'Face', icon: ScanFace },
@@ -423,8 +421,8 @@ export default function App() {
             <button
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              className={`flex flex-col items-center justify-center py-2 px-1 text-[10px] font-semibold transition cursor-pointer ${
-                active ? 'bg-[#174276] text-[#FF9933]' : 'text-slate-200'
+              className={`flex flex-col items-center justify-center py-2 px-1 text-[10px] font-bold transition cursor-pointer ${
+                active ? 'bg-[#111827] text-[#FFD100]' : 'text-[#111827]'
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />
