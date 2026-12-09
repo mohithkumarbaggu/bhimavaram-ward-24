@@ -104,39 +104,37 @@ export default function App() {
       <div className="h-1 w-full bg-gradient-to-r from-[#FFD100] via-amber-400 to-[#FFD100] print:hidden" />
 
       {/* Modern Sticky Header */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 print:hidden">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 print:hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#FFD100] to-amber-400 text-slate-950 border border-amber-500/50 flex items-center justify-center shadow-sm shrink-0">
-              <Landmark className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="w-10 h-10 rounded-xl bg-[#FFD100] text-slate-950 flex items-center justify-center shrink-0">
+              <Landmark className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-amber-700 truncate">
-                భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
-              </p>
-              <h1 className="text-sm sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
-                Bhimavaram Ward No. 24 Portal
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+                Bhimavaram Ward 24
               </h1>
+              <p className="text-[11px] text-slate-500 truncate">
+                తెలుగుదేశం పార్టీ &bull; Citizen &amp; Voter Portal
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => selectTab('import')}
-              className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition ${
+              className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
                 activeTab === 'import'
                   ? 'bg-slate-900 text-[#FFD100] border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  : 'bg-white text-slate-700 border-slate-200'
               }`}
-              title="Import / Export"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               CSV
             </button>
             <button
               onClick={handleLock}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-xs font-semibold cursor-pointer transition shadow-2xs"
-              title="Lock Portal"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition"
             >
               <Lock className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lock</span>
@@ -144,47 +142,31 @@ export default function App() {
           </div>
         </div>
 
-        {/* Desktop Pill Navigation */}
-        <div className="hidden md:block border-t border-slate-100 bg-slate-50/70">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-1.5">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => selectTab(tab.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-slate-900 text-[#FFD100] shadow-xs'
-                      : 'text-slate-600 hover:bg-amber-100/70 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        {/* Simple Desktop Tabs */}
+        <nav className="hidden md:flex max-w-6xl mx-auto px-6 gap-1 border-t border-slate-100">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => selectTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'border-[#FFD100] text-slate-900 bg-amber-50/50'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      {/* Subtle Notice Strip */}
-      <div className="bg-amber-50/90 border-b border-amber-200/80 px-3 sm:px-6 py-1.5 text-[11px] sm:text-xs text-amber-950 print:hidden">
-        <div className="max-w-7xl mx-auto flex items-center gap-2">
-          <span className="px-2 py-0.5 rounded-md bg-[#FFD100] text-slate-950 font-extrabold text-[10px] uppercase tracking-wider shrink-0">
-            Ward 24
-          </span>
-          <p className="truncate font-medium">
-            Booths {stats?.booths?.map((b) => b.booth_no).join(' & ') || '24/2 & 24/3'} &mdash;{' '}
-            <strong>{stats?.total_residents ?? 1766}</strong> citizens &amp;{' '}
-            <strong>{stats?.total_households ?? 0}</strong> households loaded.
-          </p>
-        </div>
-      </div>
-
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 md:pb-10">
         {verifiedData ? (
           <VerifiedCitizenPage
             resident={verifiedData.resident}
@@ -212,203 +194,114 @@ export default function App() {
 
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            {/* Hero Command Banner */}
-            <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-white p-5 sm:p-7 border border-amber-400/40 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-              <div className="space-y-2 max-w-2xl">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFD100] text-slate-950 text-[11px] font-extrabold uppercase tracking-wider">
-                  TDP Ward No. 24 &bull; Digital Portal
-                </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                  భీమవరం వార్డు 24 &mdash; సిటిజన్ &amp; ఓటర్ పోర్టల్
+            {/* Simple Search Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                  Search Ward 24 Citizens
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300">
-                  Instant Citizen Search, QR &amp; EPIC Verification, Biometric Face Match &amp; e-EPIC Card Printing
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Find any voter by English or Telugu name, EPIC ID, or Door Number
                 </p>
-
-                <form onSubmit={handleQuickSearchSubmit} className="pt-2 flex gap-2 max-w-md">
-                  <input
-                    type="text"
-                    value={quickSearch}
-                    onChange={(e) => setQuickSearch(e.target.value)}
-                    placeholder="Quick search Name, EPIC ID, or Door No..."
-                    className="flex-1 rounded-xl bg-white/10 border border-white/20 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer transition shrink-0"
-                  >
-                    Search
-                  </button>
-                </form>
               </div>
 
-              <div className="grid grid-cols-3 lg:flex items-center gap-2.5 shrink-0">
+              <form onSubmit={handleQuickSearchSubmit} className="flex gap-2">
+                <input
+                  type="text"
+                  value={quickSearch}
+                  onChange={(e) => setQuickSearch(e.target.value)}
+                  placeholder="Enter Name, EPIC ID, or Door No..."
+                  className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer transition shrink-0"
+                >
+                  Search
+                </button>
+              </form>
+
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
                 <button
                   onClick={() => selectTab('scan')}
-                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-[#FFD100] hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold transition cursor-pointer shadow-sm"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD100] text-xs sm:text-sm font-semibold cursor-pointer transition"
                 >
                   <ScanFace className="w-4 h-4 shrink-0" />
                   <span>Face Scan</span>
                 </button>
                 <button
                   onClick={() => selectTab('qr')}
-                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs sm:text-sm font-bold transition cursor-pointer"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-slate-900 border border-amber-200 text-xs sm:text-sm font-semibold cursor-pointer transition"
                 >
-                  <QrCode className="w-4 h-4 shrink-0 text-[#FFD100]" />
+                  <QrCode className="w-4 h-4 shrink-0" />
                   <span>QR Scan</span>
                 </button>
                 <button
                   onClick={() => selectTab('directory')}
-                  className="inline-flex flex-col sm:flex-row items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs sm:text-sm font-bold transition cursor-pointer"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer transition"
                 >
-                  <Users className="w-4 h-4 shrink-0 text-[#FFD100]" />
-                  <span>Voters</span>
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>All Voters</span>
                 </button>
               </div>
             </div>
 
-            {/* Stat Cards */}
+            {/* Clean Stat Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <StatCard
-                title="Total Citizens / Voters"
+                title="Total Voters"
                 value={stats?.total_residents ?? '—'}
                 icon={Users}
-                accent="border-t-4 border-t-[#FFD100]"
+                accent=""
                 iconBg="bg-amber-100 text-amber-900"
               />
               <StatCard
-                title="Biometric Face IDs"
+                title="Face IDs"
                 value={stats?.enrolled_faces ?? '—'}
                 icon={ShieldCheck}
-                accent="border-t-4 border-t-emerald-500"
+                accent=""
                 iconBg="bg-emerald-50 text-emerald-700"
               />
               <StatCard
-                title="Registered Households"
+                title="Households"
                 value={stats?.total_households ?? '—'}
                 icon={Home}
-                accent="border-t-4 border-t-slate-900"
-                iconBg="bg-slate-100 text-slate-900"
+                accent=""
+                iconBg="bg-slate-100 text-slate-800"
               />
               <StatCard
-                title="EPIC Cards Linked"
+                title="EPIC Linked"
                 value={stats?.voters_linked ?? '—'}
                 icon={Vote}
-                accent="border-t-4 border-t-amber-500"
+                accent=""
                 iconBg="bg-amber-50 text-amber-800"
               />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Polling & Street Breakdown */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3.5 bg-slate-900 text-white border-b-2 border-[#FFD100] flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#FFD100]" />
-                  <h3 className="font-bold text-xs sm:text-sm uppercase tracking-wider">
-                    Ward 24 Polling Booths &amp; Localities
-                  </h3>
-                </div>
-                <div className="p-5">
-                  {stats?.booths?.length ? (
-                    <div className="space-y-3 mb-5">
-                      {stats.booths.map((b) => {
-                        const pct = stats.total_residents
-                          ? Math.round((b.count / stats.total_residents) * 100)
-                          : 0;
-                        return (
-                          <div
-                            key={b.booth_no}
-                            className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2"
-                          >
-                            <div className="flex items-center justify-between text-sm">
-                              <span className="font-bold text-slate-900">
-                                Polling Station {b.booth_no}
-                              </span>
-                              <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-[#FFD100] text-xs font-bold">
-                                {b.count} voters ({pct}%)
-                              </span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-amber-100 overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-[#FFD100] to-amber-500 rounded-full"
-                                style={{ width: `${Math.min(100, pct)}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
+            {/* Simple Booth Breakdown */}
+            {stats?.booths?.length > 0 && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-amber-600" />
+                  Ward 24 Polling Booths
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {stats.booths.map((b) => (
+                    <div
+                      key={b.booth_no}
+                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between"
+                    >
+                      <span className="text-sm font-semibold text-slate-700">
+                        Booth {b.booth_no}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FFD100] text-slate-950 text-xs font-bold">
+                        {b.count}
+                      </span>
                     </div>
-                  ) : null}
-
-                  {stats?.streets?.length ? (
-                    <div className="space-y-2">
-                      {stats.streets.map((st) => (
-                        <div key={st.name} className="flex items-center justify-between text-sm">
-                          <span className="text-slate-700 font-medium flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-amber-600" />
-                            {st.name}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
-                            {st.count} records
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-400">No locality data available.</p>
-                  )}
+                  ))}
                 </div>
               </div>
-
-              {/* Recent Face Scan Logs */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3.5 bg-slate-900 text-white border-b-2 border-[#FFD100] flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#FFD100]" />
-                  <h3 className="font-bold text-xs sm:text-sm uppercase tracking-wider">
-                    Recent Verification Logs
-                  </h3>
-                </div>
-                <div className="p-5">
-                  {scanLogs.length ? (
-                    <div className="divide-y divide-slate-100">
-                      {scanLogs.map((log) => (
-                        <div
-                          key={log.id}
-                          className="py-2.5 flex items-center justify-between text-xs"
-                        >
-                          <div>
-                            {log.matched_resident ? (
-                              <button
-                                onClick={() => openResidentInDirectory(log.matched_resident.id)}
-                                className="font-bold text-slate-900 hover:underline cursor-pointer"
-                              >
-                                {log.matched_resident.full_name}
-                              </button>
-                            ) : (
-                              <span className="text-slate-500">
-                                {log.status === 'no_face' ? 'No face in frame' : 'Unmatched face'}
-                              </span>
-                            )}
-                            <span className="text-slate-400 ml-2">({log.scan_type})</span>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-full font-semibold ${
-                              log.status === 'matched'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-slate-100 text-slate-500'
-                            }`}
-                          >
-                            {log.status === 'matched' ? `${log.confidence}% Match` : log.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-400">No verification scans recorded yet.</p>
-                  )}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         )}
 

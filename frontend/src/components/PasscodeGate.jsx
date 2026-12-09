@@ -30,14 +30,9 @@ export default function PasscodeGate({ onUnlock }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-amber-50 via-slate-50 to-amber-100/60">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Sleek TDP Gold Accent */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-[#FFD100] via-amber-400 to-[#FFD100]" />
-
-      {/* Utility Strip */}
-      <div className="bg-slate-900 text-[#FFD100] text-[11px] py-1.5 px-4 text-center font-bold tracking-wide">
-        తెలుగుదేశం పార్టీ &bull; BHIMAVARAM MUNICIPALITY (WARD NO. 24)
-      </div>
+      <div className="h-1.5 w-full bg-[#FFD100]" />
 
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
