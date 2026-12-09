@@ -103,24 +103,6 @@ export default function App() {
       {/* Sleek TDP Gold Top Accent */}
       <div className="h-1 w-full bg-gradient-to-r from-[#FFD100] via-amber-400 to-[#FFD100] print:hidden" />
 
-      {/* Subtle Top Utility Bar */}
-      <div className="bg-slate-900 text-slate-200 text-[11px] py-1.5 px-3 sm:px-6 print:hidden">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-medium tracking-wide truncate">
-            <span className="hidden sm:inline text-[#FFD100] font-bold">తెలుగుదేశం పార్టీ</span>
-            <span className="hidden sm:inline text-slate-600">|</span>
-            <span className="truncate">Bhimavaram Municipality &bull; Ward No. 24</span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="sm:hidden">Live</span>
-              <span className="hidden sm:inline">Connected &bull; Ward 24</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* Modern Sticky Header */}
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 print:hidden">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
