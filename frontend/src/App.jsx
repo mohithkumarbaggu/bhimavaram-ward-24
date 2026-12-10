@@ -8,12 +8,14 @@ import {
   Landmark,
   Lock,
   MapPin,
+  MoreHorizontal,
   QrCode,
   ScanFace,
   Shield,
   ShieldCheck,
   Users,
   Vote,
+  X,
 } from 'lucide-react';
 import { api } from './api';
 import FaceScanView from './components/FaceScanView';
@@ -51,6 +53,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('overview');
   const [scannerMode, setScannerMode] = useState('face');
+  const [showOthersMenu, setShowOthersMenu] = useState(false);
   const [stats, setStats] = useState(null);
   const [scanLogs, setScanLogs] = useState([]);
   const [selectedResidentId, setSelectedResidentId] = useState(null);
@@ -66,6 +69,7 @@ export default function App() {
 
   function selectTab(id) {
     setVerifiedData(null);
+    setShowOthersMenu(false);
     setActiveTab(id);
   }
 
@@ -430,8 +434,105 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Others / More Features Bottom Sheet (Mobile) */}
+      {showOthersMenu && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end print:hidden"
+          onClick={() => setShowOthersMenu(false)}
+        >
+          <div
+            className="w-full bg-white rounded-t-3xl border-t border-slate-200 p-5 pb-8 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">More Features &amp; Tools</h3>
+                <p className="text-[11px] text-slate-500">
+                  Signed in as {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOthersMenu(false)}
+                className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setScannerMode('face');
+                  selectTab('scan');
+                }}
+                className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer text-left"
+              >
+                <span className="p-2 rounded-xl bg-[#111827] text-[#FFD100]">
+                  <ScanFace className="w-4 h-4" />
+                </span>
+                <span>Face Scan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setScannerMode('qr');
+                  selectTab('scan');
+                }}
+                className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer text-left"
+              >
+                <span className="p-2 rounded-xl bg-[#FFD100] text-[#111827]">
+                  <QrCode className="w-4 h-4" />
+                </span>
+                <span>QR Scanner</span>
+              </button>
+
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('admin')}
+                    className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-slate-900 cursor-pointer text-left"
+                  >
+                    <span className="p-2 rounded-xl bg-[#111827] text-[#FFD100]">
+                      <Shield className="w-4 h-4" />
+                    </span>
+                    <span>Admin Panel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => selectTab('import')}
+                    className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer text-left"
+                  >
+                    <span className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+                      <FileSpreadsheet className="w-4 h-4" />
+                    </span>
+                    <span>Import / Export</span>
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOthersMenu(false);
+                  handleLock();
+                }}
+                className="col-span-2 flex items-center justify-center gap-2 p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 cursor-pointer"
+              >
+                <Lock className="w-4 h-4" />
+                <span>Lock Portal / Switch Account</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modern Frosted Mobile Bottom Tab Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] grid grid-cols-4 px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] print:hidden">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] grid grid-cols-5 px-1.5 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] print:hidden">
         {[
           { id: 'overview', label: 'Home', icon: LayoutDashboard },
           { id: 'scan', label: 'Face & QR', icon: ScanFace },
@@ -439,7 +540,7 @@ export default function App() {
           { id: 'households', label: 'Houses', icon: Home },
         ].map((tab) => {
           const Icon = tab.icon;
-          const active = activeTab === tab.id;
+          const active = !showOthersMenu && activeTab === tab.id;
           return (
             <button
               key={tab.id}
@@ -447,7 +548,7 @@ export default function App() {
               className="flex flex-col items-center justify-center py-1 gap-1 cursor-pointer"
             >
               <span
-                className={`px-3.5 py-1 rounded-full transition-all ${
+                className={`px-3 py-1 rounded-full transition-all ${
                   active ? 'bg-[#111827] text-[#FFD100] shadow-xs' : 'text-slate-400'
                 }`}
               >
@@ -463,6 +564,30 @@ export default function App() {
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setShowOthersMenu((v) => !v)}
+          className="flex flex-col items-center justify-center py-1 gap-1 cursor-pointer"
+        >
+          <span
+            className={`px-3 py-1 rounded-full transition-all ${
+              showOthersMenu || activeTab === 'admin' || activeTab === 'import'
+                ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                : 'text-slate-400'
+            }`}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </span>
+          <span
+            className={`text-[10px] leading-none transition-colors ${
+              showOthersMenu || activeTab === 'admin' || activeTab === 'import'
+                ? 'font-bold text-slate-900'
+                : 'font-medium text-slate-500'
+            }`}
+          >
+            Others
+          </span>
+        </button>
       </nav>
     </div>
   );
