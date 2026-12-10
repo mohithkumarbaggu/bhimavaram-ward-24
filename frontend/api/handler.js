@@ -401,11 +401,15 @@ export default async function handler(req, res) {
           const buf = Buffer.from(b64, 'base64');
           const side = field.split('_')[0];
           const remotePath = `voters/${voterKey}/aadhaar_${side}.jpg`;
-          await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+          const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
             method: 'POST',
             headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
             body: buf,
           });
+          if (!uploadRes.ok) {
+            const errTxt = await uploadRes.text();
+            return res.status(502).json({ detail: `Aadhaar ${side} upload failed: ${errTxt}` });
+          }
           patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
         }
       }

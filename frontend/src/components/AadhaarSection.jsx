@@ -2,10 +2,25 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, Loader2, Upload } from 'lucide-react';
 import { api, assetUrl } from '../api';
 
-export function fileToBase64(file) {
+export function fileToBase64(file, maxDim = 1100, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || 800;
+        const h = img.naturalHeight || 600;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(raw);
+      img.src = raw;
+    };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
