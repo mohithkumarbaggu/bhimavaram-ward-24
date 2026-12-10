@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Ambulance,
+  ArrowLeft,
   Bell,
   CheckCircle2,
   FileSpreadsheet,
@@ -78,6 +79,7 @@ export default function OthersView({
   onOpenScanner,
   onLock,
 }) {
+  const [selectedCategory, setSelectedCategory] = useState(null); // null | 'health' | 'alerts' | 'helplines'
   const [alerts, setAlerts] = useState([]);
   const [healthRequests, setHealthRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -178,168 +180,277 @@ export default function OthersView({
 
   const displayedAlerts = alerts.length > 0 ? alerts : DEFAULT_ALERTS;
 
-  return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="bg-[#111827] text-white rounded-3xl border-b-4 border-[#FFD100] p-5 sm:p-6 shadow-md flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFD100]">
-            Bhimavaram Ward No. 24 &bull; Citizen Services
-          </p>
-          <h2 className="text-lg sm:text-xl font-extrabold mt-0.5">
-            Health Services, Alert Messages &amp; Tools
-          </h2>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Emergency health helplines, medical assistance requests, and live Ward 24 announcements.
-          </p>
-        </div>
-        <span className="px-3 py-1 rounded-full bg-white/10 text-[#FFD100] text-xs font-bold border border-white/15">
-          {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
-        </span>
-      </div>
+  // 1. Category Icons Grid (Default)
+  if (!selectedCategory) {
+    const categories = [
+      {
+        id: 'health',
+        label: 'Health Services',
+        sub: 'Medical help & requests',
+        icon: HeartPulse,
+        iconBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        onClick: () => setSelectedCategory('health'),
+      },
+      {
+        id: 'alerts',
+        label: 'Alert Messages',
+        sub: `${displayedAlerts.length} active notices`,
+        icon: Bell,
+        iconBg: 'bg-rose-50 text-rose-600 border-rose-200',
+        onClick: () => setSelectedCategory('alerts'),
+      },
+      {
+        id: 'helplines',
+        label: 'Emergency 108',
+        sub: 'Ambulance & 104 desk',
+        icon: Ambulance,
+        iconBg: 'bg-red-50 text-red-600 border-red-200',
+        onClick: () => setSelectedCategory('helplines'),
+      },
+      {
+        id: 'face',
+        label: 'Face Scan',
+        sub: 'Biometric match',
+        icon: ScanFace,
+        iconBg: 'bg-[#111827] text-[#FFD100] border-[#111827]',
+        onClick: () => onOpenScanner?.('face'),
+      },
+      {
+        id: 'qr',
+        label: 'QR Scanner',
+        sub: 'Scan e-EPIC QR',
+        icon: QrCode,
+        iconBg: 'bg-[#FFD100] text-[#111827] border-amber-300',
+        onClick: () => onOpenScanner?.('qr'),
+      },
+      ...(isAdmin
+        ? [
+            {
+              id: 'admin',
+              label: 'Admin Panel',
+              sub: 'Workers & logs',
+              icon: Shield,
+              iconBg: 'bg-amber-50 text-amber-800 border-amber-200',
+              onClick: () => onNavigateTab?.('admin'),
+            },
+            {
+              id: 'import',
+              label: 'Import / Export',
+              sub: 'CSV & voter roll',
+              icon: FileSpreadsheet,
+              iconBg: 'bg-sky-50 text-sky-700 border-sky-200',
+              onClick: () => onNavigateTab?.('import'),
+            },
+          ]
+        : []),
+      {
+        id: 'lock',
+        label: 'Lock Portal',
+        sub: 'Switch account',
+        icon: Lock,
+        iconBg: 'bg-slate-100 text-slate-700 border-slate-200',
+        onClick: onLock,
+      },
+    ];
 
-      {/* 1. Alert Messages Section */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200">
-              <Bell className="w-5 h-5" />
-            </span>
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                Ward 24 Alert Messages
-              </h3>
-              <p className="text-xs text-slate-500">
-                Urgent public notices, health camps &amp; civic updates
-              </p>
+    return (
+      <div className="max-w-3xl mx-auto space-y-5">
+        <div className="flex items-center justify-between px-1">
+          <div>
+            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+              Ward 24 Services &amp; Tools
+            </h2>
+            <p className="text-xs text-slate-500">
+              Tap any category icon below
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-slate-900 text-[11px] font-bold">
+            {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={cat.onClick}
+                className="bg-white rounded-3xl border border-slate-200 hover:border-[#FFD100] hover:shadow-md p-4 sm:p-5 flex flex-col items-center text-center gap-2.5 transition cursor-pointer active:scale-[0.98]"
+              >
+                <span className={`w-14 h-14 rounded-2xl border flex items-center justify-center shadow-xs ${cat.iconBg}`}>
+                  <Icon className="w-7 h-7" />
+                </span>
+                <div>
+                  <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                    {cat.label}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">{cat.sub}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Detail Sub-pages when a Category Icon is tapped
+  return (
+    <div className="max-w-3xl mx-auto space-y-4">
+      <button
+        type="button"
+        onClick={() => setSelectedCategory(null)}
+        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer shadow-xs"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to Others
+      </button>
+
+      {/* ALERTS SUBPAGE */}
+      {selectedCategory === 'alerts' && (
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200">
+                <Bell className="w-5 h-5" />
+              </span>
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Ward 24 Alert Messages
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Urgent public notices, health camps &amp; civic updates
+                </p>
+              </div>
             </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowAlertForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                New Alert
+              </button>
+            )}
           </div>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setShowAlertForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              New Alert
-            </button>
-          )}
-        </div>
-
-        {showAlertForm && isAdmin && (
-          <form onSubmit={handlePostAlert} className="p-5 bg-amber-50/50 border-b border-amber-200 space-y-3 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input
-                required
-                value={alertTitle}
-                onChange={(e) => setAlertTitle(e.target.value)}
-                placeholder="Alert Title (e.g. Blood Donation Camp)"
-                className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2"
-              />
-              <select
-                value={alertCategory}
-                onChange={(e) => setAlertCategory(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-2"
-              >
-                <option value="Urgent">Urgent Alert</option>
-                <option value="Health">Health Notice</option>
-                <option value="Water & Power">Water &amp; Power</option>
-                <option value="Welfare">Welfare / Pension</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <textarea
-                required
-                rows={2}
-                value={alertMessage}
-                onChange={(e) => setAlertMessage(e.target.value)}
-                placeholder="Write clear alert details for Ward 24 citizens..."
-                className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2"
-              />
-              <div className="space-y-2">
+          {showAlertForm && isAdmin && (
+            <form onSubmit={handlePostAlert} className="p-5 bg-amber-50/50 border-b border-amber-200 space-y-3 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  required
+                  value={alertTitle}
+                  onChange={(e) => setAlertTitle(e.target.value)}
+                  placeholder="Alert Title (e.g. Blood Donation Camp)"
+                  className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                />
                 <select
-                  value={alertBooth}
-                  onChange={(e) => setAlertBooth(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+                  value={alertCategory}
+                  onChange={(e) => setAlertCategory(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2"
                 >
-                  <option value="All Booths">All Booths</option>
-                  <option value="Booth 24/1">Booth 24/1</option>
-                  <option value="Booth 24/2">Booth 24/2</option>
-                  <option value="Booth 24/3">Booth 24/3</option>
+                  <option value="Urgent">Urgent Alert</option>
+                  <option value="Health">Health Notice</option>
+                  <option value="Water & Power">Water &amp; Power</option>
+                  <option value="Welfare">Welfare / Pension</option>
                 </select>
-                <button
-                  type="submit"
-                  disabled={savingAlert}
-                  className="w-full py-2 rounded-xl bg-[#111827] hover:bg-black text-[#FFD100] text-xs font-bold cursor-pointer"
-                >
-                  {savingAlert ? 'Posting...' : 'Publish Alert Message'}
-                </button>
               </div>
-            </div>
-          </form>
-        )}
-
-        <div className="divide-y divide-slate-100">
-          {loading ? (
-            <div className="p-6 text-center text-xs text-slate-400">Loading alerts...</div>
-          ) : (
-            displayedAlerts.map((a) => (
-              <div key={a.id} className="p-4 sm:px-5 flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        a.category === 'Urgent'
-                          ? 'bg-rose-100 text-rose-700'
-                          : a.category === 'Health'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      <AlertTriangle className="w-3 h-3" />
-                      {a.category || 'Alert'}
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      {a.booth_no || 'All Booths'}
-                    </span>
-                    {a.created_at && (
-                      <span className="text-[11px] text-slate-400">
-                        {new Date(a.created_at).toLocaleDateString('en-IN')}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="font-bold text-slate-900 text-sm">{a.title}</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
-                </div>
-
-                {isAdmin && !a.isDefault && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteAlert(a.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                    title="Delete Alert"
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <textarea
+                  required
+                  rows={2}
+                  value={alertMessage}
+                  onChange={(e) => setAlertMessage(e.target.value)}
+                  placeholder="Write clear alert details for Ward 24 citizens..."
+                  className="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                />
+                <div className="space-y-2">
+                  <select
+                    value={alertBooth}
+                    onChange={(e) => setAlertBooth(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <option value="All Booths">All Booths</option>
+                    <option value="Booth 24/1">Booth 24/1</option>
+                    <option value="Booth 24/2">Booth 24/2</option>
+                    <option value="Booth 24/3">Booth 24/3</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={savingAlert}
+                    className="w-full py-2 rounded-xl bg-[#111827] hover:bg-black text-[#FFD100] text-xs font-bold cursor-pointer"
+                  >
+                    {savingAlert ? 'Posting...' : 'Publish Alert Message'}
                   </button>
-                )}
+                </div>
               </div>
-            ))
+            </form>
           )}
-        </div>
-      </section>
 
-      {/* 2. Health Services & Helplines */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Emergency Helplines */}
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div className="divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-6 text-center text-xs text-slate-400">Loading alerts...</div>
+            ) : (
+              displayedAlerts.map((a) => (
+                <div key={a.id} className="p-4 sm:px-5 flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          a.category === 'Urgent'
+                            ? 'bg-rose-100 text-rose-700'
+                            : a.category === 'Health'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        <AlertTriangle className="w-3 h-3" />
+                        {a.category || 'Alert'}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {a.booth_no || 'All Booths'}
+                      </span>
+                      {a.created_at && (
+                        <span className="text-[11px] text-slate-400">
+                          {new Date(a.created_at).toLocaleDateString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-bold text-slate-900 text-sm">{a.title}</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
+                  </div>
+
+                  {isAdmin && !a.isDefault && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAlert(a.id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
+                      title="Delete Alert"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* EMERGENCY HELPLINES SUBPAGE */}
+      {selectedCategory === 'helplines' && (
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <HeartPulse className="w-5 h-5" />
+            <span className="p-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200">
+              <Ambulance className="w-5 h-5" />
             </span>
             <div>
               <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                Health Services &amp; Emergency Helplines
+                Emergency &amp; Health Helplines
               </h3>
               <p className="text-xs text-slate-500">Tap any number to call immediately</p>
             </div>
@@ -352,15 +463,15 @@ export default function OthersView({
                 <a
                   key={h.title}
                   href={`tel:${h.phone}`}
-                  className="p-3.5 rounded-2xl border border-slate-200 hover:border-[#FFD100] hover:bg-amber-50/40 transition flex items-start gap-3"
+                  className="p-4 rounded-2xl border border-slate-200 hover:border-[#FFD100] hover:bg-amber-50/40 transition flex items-start gap-3"
                 >
-                  <span className={`p-2 rounded-xl border shrink-0 ${h.badge}`}>
-                    <Icon className="w-4 h-4" />
+                  <span className={`p-2.5 rounded-xl border shrink-0 ${h.badge}`}>
+                    <Icon className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-900 text-xs sm:text-sm">{h.title}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{h.subtitle}</div>
-                    <div className="text-xs font-extrabold text-slate-900 font-mono mt-1">
+                    <div className="font-bold text-slate-900 text-sm">{h.title}</div>
+                    <div className="text-xs text-slate-500">{h.subtitle}</div>
+                    <div className="text-sm font-extrabold text-slate-900 font-mono mt-1">
                       {h.phone}
                     </div>
                   </div>
@@ -368,17 +479,19 @@ export default function OthersView({
               );
             })}
           </div>
-        </div>
+        </section>
+      )}
 
-        {/* Request Health Assistance */}
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+      {/* HEALTH SERVICES SUBPAGE */}
+      {selectedCategory === 'health' && (
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
               <Stethoscope className="w-5 h-5" />
             </span>
             <div>
               <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                Request Health Service / Medical Help
+                Health Services &amp; Medical Help Request
               </h3>
               <p className="text-xs text-slate-500">Log a citizen request for Ward 24 medical team</p>
             </div>
@@ -448,8 +561,8 @@ export default function OthersView({
                 <Activity className="w-3.5 h-3.5" />
                 Recent Health Requests ({healthRequests.length})
               </p>
-              <div className="max-h-36 overflow-y-auto space-y-1.5">
-                {healthRequests.slice(0, 5).map((r) => (
+              <div className="max-h-48 overflow-y-auto space-y-1.5">
+                {healthRequests.slice(0, 10).map((r) => (
                   <div key={r.id} className="text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2">
                     <div>
                       <span className="font-bold text-slate-900">{r.citizen_name}</span>
@@ -462,59 +575,8 @@ export default function OthersView({
               </div>
             </div>
           )}
-        </div>
-      </section>
-
-      {/* 3. Portal Tools & Admin Shortcuts */}
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
-        <h3 className="font-extrabold text-slate-900 text-sm">Portal Tools &amp; Account</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => onOpenScanner?.('face')}
-            className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer"
-          >
-            <ScanFace className="w-4 h-4 text-slate-800" />
-            Face Scan
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenScanner?.('qr')}
-            className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer"
-          >
-            <QrCode className="w-4 h-4 text-slate-800" />
-            QR Scanner
-          </button>
-          {isAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => onNavigateTab?.('admin')}
-                className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-slate-900 cursor-pointer"
-              >
-                <Shield className="w-4 h-4 text-slate-900" />
-                Admin Panel
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab?.('import')}
-                className="flex items-center gap-2 p-3 rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-900 cursor-pointer"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-                Import / Export
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={onLock}
-            className="col-span-2 sm:col-span-4 flex items-center justify-center gap-2 p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 cursor-pointer"
-          >
-            <Lock className="w-4 h-4" />
-            Lock Portal / Switch Account
-          </button>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }
