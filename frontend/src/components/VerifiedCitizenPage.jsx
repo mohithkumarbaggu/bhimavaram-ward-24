@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
-import AadhaarSection from './AadhaarSection';
+import { AadhaarUploadFields, fileToBase64 } from './AadhaarSection';
 
 export default function VerifiedCitizenPage({
   resident,
@@ -34,7 +34,14 @@ export default function VerifiedCitizenPage({
   // Pencil Edit Modal State
   const [editing, setEditing] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [editForm, setEditForm] = useState({});
+  const [aadhaarNumber, setAadhaarNumber] = useState('');
+  const [frontPreview, setFrontPreview] = useState('');
+  const [backPreview, setBackPreview] = useState('');
+  const [frontBase64, setFrontBase64] = useState('');
+  const [backBase64, setBackBase64] = useState('');
 
   // Face Retake State
   const videoRef = useRef(null);
@@ -50,6 +57,7 @@ export default function VerifiedCitizenPage({
   }, []);
 
   function openEditModal() {
+    setEditError('');
     setEditForm({
       full_name: resident.full_name || '',
       telugu_name: resident.telugu_name || '',
@@ -63,11 +71,35 @@ export default function VerifiedCitizenPage({
       booth_no: resident.booth_no || '',
       serial_no: resident.serial_no || '',
     });
+    setAadhaarNumber(resident.aadhaar_number || '');
+    setFrontPreview(resident.aadhaar_front_url ? assetUrl(resident.aadhaar_front_url) : '');
+    setBackPreview(resident.aadhaar_back_url ? assetUrl(resident.aadhaar_back_url) : '');
+    setFrontBase64('');
+    setBackBase64('');
     setEditing(true);
+  }
+
+  async function handleAadhaarFile(side, file) {
+    if (!file) return;
+    const b64 = await fileToBase64(file);
+    if (side === 'front') {
+      setFrontBase64(b64);
+      setFrontPreview(b64);
+    } else {
+      setBackBase64(b64);
+      setBackPreview(b64);
+    }
   }
 
   async function handleSaveEdit(e) {
     e.preventDefault();
+    setEditError('');
+    const digits = aadhaarNumber.replace(/\D/g, '');
+    if (digits && digits.length !== 12) {
+      setEditError('Please enter a valid 12-digit Aadhaar number.');
+      return;
+    }
+
     setSavingEdit(true);
     try {
       const payload = isAdmin
@@ -78,11 +110,27 @@ export default function VerifiedCitizenPage({
         : {
             phone: editForm.phone,
           };
-      const updated = await api.updateResident(resident.id, payload);
+      let updated = await api.updateResident(resident.id, payload);
+
+      const aadhaarChanged =
+        digits !== (resident.aadhaar_number || '') || Boolean(frontBase64) || Boolean(backBase64);
+      if (aadhaarChanged) {
+        const aadhaarRes = await api.saveAadhaar(resident.id, {
+          aadhaar_number: digits,
+          front_base64: frontBase64 || undefined,
+          back_base64: backBase64 || undefined,
+        });
+        if (aadhaarRes?.resident) {
+          updated = { ...updated, ...aadhaarRes.resident };
+        }
+      }
+
       onResidentUpdated?.(updated);
       setEditing(false);
+      setSaveSuccessMsg('Updated successfully!');
+      setTimeout(() => setSaveSuccessMsg(''), 5000);
     } catch (err) {
-      alert(err.message);
+      setEditError(err.message);
     } finally {
       setSavingEdit(false);
     }
@@ -229,6 +277,22 @@ export default function VerifiedCitizenPage({
       </div>
 
       {/* Official Verification Sheet */}
+      {saveSuccessMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs print:hidden">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            {saveSuccessMsg}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSaveSuccessMsg('')}
+            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden print:border print:shadow-none">
         {/* Verified Status Strip */}
         <div className="bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -703,6 +767,21 @@ export default function VerifiedCitizenPage({
                   </div>
                 </>
               )}
+              <div className="sm:col-span-2">
+                <AadhaarUploadFields
+                  epicOrId={resident.epic_id || `#${resident.id}`}
+                  aadhaarNumber={aadhaarNumber}
+                  onAadhaarNumberChange={setAadhaarNumber}
+                  frontPreview={frontPreview}
+                  backPreview={backPreview}
+                  onSelectFile={handleAadhaarFile}
+                />
+              </div>
+              {editError && (
+                <div className="sm:col-span-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">
+                  {editError}
+                </div>
+              )}
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -720,9 +799,6 @@ export default function VerifiedCitizenPage({
                 </button>
               </div>
             </form>
-            <div className="px-5 pb-5 pt-2 border-t border-slate-100">
-              <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
-            </div>
           </div>
         </div>
       )}

@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
-import AadhaarSection from './AadhaarSection';
+import { AadhaarUploadFields, fileToBase64 } from './AadhaarSection';
 import VoterCardModal from './VoterCardModal';
 
 const EMPTY_FORM = {
@@ -53,6 +53,11 @@ export default function DirectoryView({
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editingResident, setEditingResident] = useState(null);
+  const [frontPreview, setFrontPreview] = useState('');
+  const [backPreview, setBackPreview] = useState('');
+  const [frontBase64, setFrontBase64] = useState('');
+  const [backBase64, setBackBase64] = useState('');
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -120,6 +125,10 @@ export default function DirectoryView({
   function openEdit(r) {
     setEditingId(r.id);
     setEditingResident(r);
+    setFrontPreview(r.aadhaar_front_url ? assetUrl(r.aadhaar_front_url) : '');
+    setBackPreview(r.aadhaar_back_url ? assetUrl(r.aadhaar_back_url) : '');
+    setFrontBase64('');
+    setBackBase64('');
     setForm({
       full_name: r.full_name || '',
       telugu_name: r.telugu_name || '',
@@ -141,8 +150,25 @@ export default function DirectoryView({
     setShowForm(true);
   }
 
+  async function handleAadhaarFile(side, file) {
+    if (!file) return;
+    const b64 = await fileToBase64(file);
+    if (side === 'front') {
+      setFrontBase64(b64);
+      setFrontPreview(b64);
+    } else {
+      setBackBase64(b64);
+      setBackPreview(b64);
+    }
+  }
+
   async function handleSave(e) {
     e.preventDefault();
+    const digits = (form.aadhaar_number || '').replace(/\D/g, '');
+    if (digits && digits.length !== 12) {
+      alert('Please enter a valid 12-digit Aadhaar number.');
+      return;
+    }
     setSaving(true);
     try {
       const payload = isAdmin
@@ -156,12 +182,27 @@ export default function DirectoryView({
           }
         : {
             phone: form.phone,
-            aadhaar_number: form.aadhaar_number,
+            aadhaar_number: digits,
           };
       if (editingId) {
         await api.updateResident(editingId, payload);
+        const aadhaarChanged =
+          digits !== (editingResident?.aadhaar_number || '') ||
+          Boolean(frontBase64) ||
+          Boolean(backBase64);
+        if (aadhaarChanged) {
+          await api.saveAadhaar(editingId, {
+            aadhaar_number: digits,
+            front_base64: frontBase64 || undefined,
+            back_base64: backBase64 || undefined,
+          });
+        }
+        setSaveSuccessMsg('Updated successfully!');
+        setTimeout(() => setSaveSuccessMsg(''), 5000);
       } else if (isAdmin) {
         await api.createResident(payload);
+        setSaveSuccessMsg('Resident added successfully!');
+        setTimeout(() => setSaveSuccessMsg(''), 5000);
       }
       setShowForm(false);
       await loadResidents();
@@ -243,6 +284,22 @@ export default function DirectoryView({
 
   return (
     <div className="space-y-4">
+      {saveSuccessMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            {saveSuccessMsg}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSaveSuccessMsg('')}
+            className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Search & Filters */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
@@ -609,17 +666,30 @@ export default function DirectoryView({
                   </div>
                 </>
               )}
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Full Aadhaar Number (12 Digits)</label>
-                <input
-                  maxLength={12}
-                  inputMode="numeric"
-                  value={form.aadhaar_number}
-                  onChange={(e) => setForm({ ...form, aadhaar_number: e.target.value.replace(/\D/g, '') })}
-                  placeholder="12-digit Aadhaar"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
-                />
-              </div>
+              {editingId && editingResident ? (
+                <div className="sm:col-span-2">
+                  <AadhaarUploadFields
+                    epicOrId={editingResident.epic_id || `#${editingResident.id}`}
+                    aadhaarNumber={form.aadhaar_number}
+                    onAadhaarNumberChange={(val) => setForm({ ...form, aadhaar_number: val })}
+                    frontPreview={frontPreview}
+                    backPreview={backPreview}
+                    onSelectFile={handleAadhaarFile}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Full Aadhaar Number (12 Digits)</label>
+                  <input
+                    maxLength={12}
+                    inputMode="numeric"
+                    value={form.aadhaar_number}
+                    onChange={(e) => setForm({ ...form, aadhaar_number: e.target.value.replace(/\D/g, '') })}
+                    placeholder="12-digit Aadhaar"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+                  />
+                </div>
+              )}
               {isAdmin && (
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -650,18 +720,6 @@ export default function DirectoryView({
                 </button>
               </div>
             </form>
-            {editingId && editingResident && (
-              <div className="px-6 pb-6 pt-2 border-t border-slate-100">
-                <AadhaarSection
-                  resident={editingResident}
-                  onUpdated={(updated) => {
-                    setEditingResident((prev) => ({ ...(prev || {}), ...updated }));
-                    loadResidents();
-                    onDataChanged?.();
-                  }}
-                />
-              </div>
-            )}
           </div>
         </div>
       )}
