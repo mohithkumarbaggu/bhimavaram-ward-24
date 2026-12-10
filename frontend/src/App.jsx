@@ -121,23 +121,26 @@ export default function App() {
       <div className="h-1 w-full bg-gradient-to-r from-[#FFD100] via-amber-400 to-[#FFD100] print:hidden" />
 
       {/* Modern Sticky Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 print:hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#FFD100] text-slate-950 flex items-center justify-center shrink-0">
-              <Landmark className="w-5 h-5" />
-            </div>
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 print:hidden">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/ward24-logo.jpg"
+              alt="Mana 24th Ward Logo"
+              className="w-10 h-10 rounded-full object-cover border-2 border-[#FFD100] shadow-xs shrink-0 bg-white"
+            />
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-                Bhimavaram Ward 24
+              <h1 className="text-sm sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+                <span className="sm:hidden">Mana 24th Ward</span>
+                <span className="hidden sm:inline">Bhimavaram Ward 24</span>
               </h1>
-              <p className="text-[11px] text-slate-500 truncate">
-                తెలుగుదేశం పార్టీ &bull; Citizen &amp; Voter Portal
+              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                తెలుగుదేశం పార్టీ &bull; Citizen Portal
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span
               className={`hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
                 isAdmin
@@ -151,7 +154,7 @@ export default function App() {
               <>
                 <button
                   onClick={() => selectTab('admin')}
-                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
                     activeTab === 'admin'
                       ? 'bg-slate-900 text-[#FFD100] border-slate-900'
                       : 'bg-amber-50 text-slate-900 border-amber-300'
@@ -162,7 +165,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => selectTab('import')}
-                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                  className={`md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${
                     activeTab === 'import'
                       ? 'bg-slate-900 text-[#FFD100] border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200'
@@ -175,7 +178,8 @@ export default function App() {
             )}
             <button
               onClick={handleLock}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium cursor-pointer transition"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition"
+              title="Lock Portal"
             >
               <Lock className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lock</span>
@@ -267,11 +271,11 @@ export default function App() {
             )}
 
         {activeTab === 'overview' && (
-          <div className="space-y-6">
-            {/* Simple Search Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="space-y-5 sm:space-y-6">
+            {/* Simple Search Hero Card */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-sm space-y-4">
               <div>
-                <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
                   Search Ward 24 Citizens
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -285,11 +289,11 @@ export default function App() {
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
                   placeholder="Enter Name, EPIC ID, or Door No..."
-                  className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+                  className="flex-1 rounded-2xl border border-slate-300 bg-slate-50/80 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer transition shrink-0"
+                  className="px-5 py-2.5 rounded-2xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer transition shadow-xs shrink-0"
                 >
                   Search
                 </button>
@@ -301,7 +305,7 @@ export default function App() {
                     setScannerMode('face');
                     selectTab('scan');
                   }}
-                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD100] text-xs sm:text-sm font-semibold cursor-pointer transition"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-[#111827] hover:bg-slate-800 text-[#FFD100] text-xs sm:text-sm font-bold cursor-pointer transition shadow-xs"
                 >
                   <ScanFace className="w-4 h-4 shrink-0" />
                   <span>Face Scan</span>
@@ -311,7 +315,7 @@ export default function App() {
                     setScannerMode('qr');
                     selectTab('scan');
                   }}
-                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-slate-900 border border-amber-200 text-xs sm:text-sm font-semibold cursor-pointer transition"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-amber-50 hover:bg-amber-100 text-slate-900 border border-amber-200 text-xs sm:text-sm font-bold cursor-pointer transition"
                 >
                   <QrCode className="w-4 h-4 shrink-0" />
                   <span>QR Scan</span>
@@ -426,8 +430,8 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Clean Classic Mobile Bottom Tab Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)] print:hidden">
+      {/* Modern Frosted Mobile Bottom Tab Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] grid grid-cols-4 px-2 pt-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] print:hidden">
         {[
           { id: 'overview', label: 'Home', icon: LayoutDashboard },
           { id: 'scan', label: 'Face & QR', icon: ScanFace },
@@ -440,19 +444,18 @@ export default function App() {
             <button
               key={tab.id}
               onClick={() => selectTab(tab.id)}
-              className="relative flex flex-col items-center justify-center py-2.5 gap-1 cursor-pointer"
+              className="flex flex-col items-center justify-center py-1 gap-1 cursor-pointer"
             >
-              {active && (
-                <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#FFD100]" />
-              )}
-              <Icon
-                className={`w-5 h-5 transition-colors ${
-                  active ? 'text-slate-900' : 'text-slate-400'
+              <span
+                className={`px-3.5 py-1 rounded-full transition-all ${
+                  active ? 'bg-[#111827] text-[#FFD100] shadow-xs' : 'text-slate-400'
                 }`}
-              />
+              >
+                <Icon className="w-4 h-4" />
+              </span>
               <span
                 className={`text-[10px] leading-none transition-colors ${
-                  active ? 'font-bold text-slate-900' : 'font-medium text-slate-400'
+                  active ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                 }`}
               >
                 {tab.label}
