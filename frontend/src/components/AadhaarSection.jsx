@@ -63,9 +63,11 @@ export default function AadhaarSection({ resident, onUpdated }) {
         front_base64: frontBase64 || undefined,
         back_base64: backBase64 || undefined,
       });
-      setStatusMsg('Aadhaar number & photos saved successfully.');
+      setStatusMsg(`Saved to Voter ID ${res.resident?.epic_id || resident.id}.`);
       setFrontBase64('');
       setBackBase64('');
+      if (res.resident?.aadhaar_front_url) setFrontPreview(assetUrl(res.resident.aadhaar_front_url));
+      if (res.resident?.aadhaar_back_url) setBackPreview(assetUrl(res.resident.aadhaar_back_url));
       onUpdated?.(res.resident);
     } catch (err) {
       setErrorMsg(err.message);
@@ -82,7 +84,7 @@ export default function AadhaarSection({ resident, onUpdated }) {
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
           <CreditCard className="w-4 h-4 text-amber-700" />
-          Aadhaar Verification &amp; Document Upload
+          Aadhaar Details (Voter ID: <span className="font-mono">{resident?.epic_id || `#${resident?.id}`}</span>)
         </h4>
         {resident?.aadhaar_number && (
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">

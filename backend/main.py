@@ -81,8 +81,8 @@ def serialize_resident(r: Resident, include_household: bool = True) -> Dict[str,
         "phone": r.phone or "",
         "aadhaar_last4": r.aadhaar_last4 or "",
         "aadhaar_number": r.aadhaar_number or "",
-        "aadhaar_front_url": f"/uploads/photos/{Path(r.aadhaar_front_url).name}" if r.aadhaar_front_url and not r.aadhaar_front_url.startswith("/") and not r.aadhaar_front_url.startswith("http") else (r.aadhaar_front_url or None),
-        "aadhaar_back_url": f"/uploads/photos/{Path(r.aadhaar_back_url).name}" if r.aadhaar_back_url and not r.aadhaar_back_url.startswith("/") and not r.aadhaar_back_url.startswith("http") else (r.aadhaar_back_url or None),
+        "aadhaar_front_url": r.aadhaar_front_url or None,
+        "aadhaar_back_url": r.aadhaar_back_url or None,
         "epic_id": r.epic_id or "",
         "booth_no": r.booth_no or "",
         "serial_no": r.serial_no or "",
@@ -451,17 +451,19 @@ def update_resident_aadhaar(
         res.aadhaar_number = aadhaar_num
         res.aadhaar_last4 = aadhaar_num[-4:]
 
-    aadhaar_dir = PHOTOS_DIR / "aadhaar"
-    aadhaar_dir.mkdir(parents=True, exist_ok=True)
+    voter_key = (res.epic_id or f"ID_{resident_id}").strip().upper().replace("/", "_")
+    voter_dir = PHOTOS_DIR / "voters" / voter_key
+    voter_dir.mkdir(parents=True, exist_ok=True)
 
     for side, attr in [("front_base64", "aadhaar_front_url"), ("back_base64", "aadhaar_back_url")]:
         b64 = payload.get(side)
         if b64:
             raw_b64 = str(b64).split(",", 1)[-1]
             img_bytes = base64.b64decode(raw_b64)
-            fname = f"aadhaar_{resident_id}_{side.split('_')[0]}_{uuid.uuid4().hex[:6]}.jpg"
-            (aadhaar_dir / fname).write_bytes(img_bytes)
-            setattr(res, attr, f"/uploads/photos/aadhaar/{fname}")
+            side_name = side.split("_")[0]
+            fname = f"aadhaar_{side_name}.jpg"
+            (voter_dir / fname).write_bytes(img_bytes)
+            setattr(res, attr, f"/uploads/photos/voters/{voter_key}/{fname}")
 
     db.commit()
     db.refresh(res)

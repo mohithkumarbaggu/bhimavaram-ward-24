@@ -251,6 +251,13 @@ export default async function handler(req, res) {
         patch.aadhaar_last4 = digits.slice(-4);
       }
 
+      const { data: existingRows } = await sbFetch(
+        `/rest/v1/residents?id=eq.${rid}&select=id,epic_id&limit=1`
+      );
+      const existing = existingRows && existingRows[0];
+      if (!existing) return res.status(404).json({ detail: 'Resident not found' });
+      const voterKey = String(existing.epic_id || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
+
       for (const [field, col] of [
         ['front_base64', 'aadhaar_front_url'],
         ['back_base64', 'aadhaar_back_url'],
@@ -259,13 +266,13 @@ export default async function handler(req, res) {
           const b64 = String(body[field]).split(',').pop();
           const buf = Buffer.from(b64, 'base64');
           const side = field.split('_')[0];
-          const remotePath = `aadhaar/aadhaar_${rid}_${side}_${Date.now()}.jpg`;
+          const remotePath = `voters/${voterKey}/aadhaar_${side}.jpg`;
           await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
             method: 'POST',
             headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
             body: buf,
           });
-          patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}`;
+          patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
         }
       }
 

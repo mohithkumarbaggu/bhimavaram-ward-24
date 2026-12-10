@@ -240,6 +240,35 @@ export default function VerifiedCitizenPage({
                 value={resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : '—')}
                 mono
               />
+              {(resident.aadhaar_front_url || resident.aadhaar_back_url) && (
+                <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
+                  <div className="sm:col-span-5 text-slate-500 font-semibold">
+                    ఆధార్ ఫోటోలు / Aadhaar Photos
+                  </div>
+                  <div className="sm:col-span-7 flex flex-wrap gap-3">
+                    {resident.aadhaar_front_url && (
+                      <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
+                        <img
+                          src={assetUrl(resident.aadhaar_front_url)}
+                          alt="Aadhaar Front"
+                          className="w-36 h-24 object-cover rounded-lg border border-slate-300"
+                        />
+                        <span className="text-[10px] text-slate-500 block mt-0.5">Front</span>
+                      </a>
+                    )}
+                    {resident.aadhaar_back_url && (
+                      <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
+                        <img
+                          src={assetUrl(resident.aadhaar_back_url)}
+                          alt="Aadhaar Back"
+                          className="w-36 h-24 object-cover rounded-lg border border-slate-300"
+                        />
+                        <span className="text-[10px] text-slate-500 block mt-0.5">Back</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
               {resident.household?.ration_card_no && (
                 <DetailRow
                   label="రేషన్ కార్డ్ / Ration Card"
