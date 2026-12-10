@@ -43,9 +43,11 @@ export default function PasscodeGate({ onUnlock }) {
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
           <div className="bg-gradient-to-r from-[#FFD100] via-amber-300 to-[#FFD100] text-slate-950 px-6 py-6 text-center border-b border-amber-300">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-[#FFD100] shadow-md flex items-center justify-center mb-3">
-              <Landmark className="w-6 h-6" />
-            </div>
+            <img
+              src="/ward24-logo.jpg"
+              alt="Mana 24th Ward Logo"
+              className="w-20 h-20 mx-auto rounded-full object-cover border-2 border-white shadow-md mb-3 bg-white"
+            />
             <p className="text-xs font-extrabold text-slate-900 tracking-wide">
               భీమవరం పురపాలక సంఘం &mdash; వార్డు 24
             </p>
