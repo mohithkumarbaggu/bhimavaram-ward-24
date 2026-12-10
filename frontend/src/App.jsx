@@ -27,8 +27,7 @@ import AdminPanelView from './components/AdminPanelView';
 
 const TABS = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'scan', label: 'Live Face Scan', icon: ScanFace },
-  { id: 'qr', label: 'QR Scanner', icon: QrCode },
+  { id: 'scan', label: 'Face & QR Scan', icon: ScanFace },
   { id: 'directory', label: 'Electoral & Ward Roll', icon: Users },
   { id: 'households', label: 'Households', icon: Home },
   { id: 'import', label: 'Import / Export', icon: FileSpreadsheet },
@@ -51,6 +50,7 @@ export default function App() {
     : TABS.filter((t) => t.id !== 'import' && t.id !== 'admin');
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [scannerMode, setScannerMode] = useState('face');
   const [stats, setStats] = useState(null);
   const [scanLogs, setScanLogs] = useState([]);
   const [selectedResidentId, setSelectedResidentId] = useState(null);
@@ -124,11 +124,9 @@ export default function App() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 print:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src="/ward24-logo.jpg"
-              alt="Mana 24th Ward Logo"
-              className="w-11 h-11 rounded-full object-cover border-2 border-[#FFD100] shadow-xs shrink-0 bg-white"
-            />
+            <div className="w-10 h-10 rounded-xl bg-[#FFD100] text-slate-950 flex items-center justify-center shrink-0">
+              <Landmark className="w-5 h-5" />
+            </div>
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                 Bhimavaram Ward 24
@@ -225,18 +223,47 @@ export default function App() {
         ) : (
           <>
             {activeTab === 'scan' && (
-              <FaceScanView
-                onOpenResident={openResidentInDirectory}
-                onDataChanged={refreshDashboard}
-                onVerified={setVerifiedData}
-              />
-            )}
+              <div className="space-y-4">
+                <div className="max-w-md mx-auto grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setScannerMode('face')}
+                    className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                      scannerMode === 'face'
+                        ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <ScanFace className="w-4 h-4" />
+                    Face Scan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScannerMode('qr')}
+                    className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+                      scannerMode === 'qr'
+                        ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <QrCode className="w-4 h-4" />
+                    QR Scanner
+                  </button>
+                </div>
 
-            {activeTab === 'qr' && (
-              <QrScannerView
-                onOpenResident={openResidentInDirectory}
-                onVerified={setVerifiedData}
-              />
+                {scannerMode === 'face' ? (
+                  <FaceScanView
+                    onOpenResident={openResidentInDirectory}
+                    onDataChanged={refreshDashboard}
+                    onVerified={setVerifiedData}
+                  />
+                ) : (
+                  <QrScannerView
+                    onOpenResident={openResidentInDirectory}
+                    onVerified={setVerifiedData}
+                  />
+                )}
+              </div>
             )}
 
         {activeTab === 'overview' && (
@@ -270,14 +297,20 @@ export default function App() {
 
               <div className="grid grid-cols-3 gap-2.5 pt-1">
                 <button
-                  onClick={() => selectTab('scan')}
+                  onClick={() => {
+                    setScannerMode('face');
+                    selectTab('scan');
+                  }}
                   className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#FFD100] text-xs sm:text-sm font-semibold cursor-pointer transition"
                 >
                   <ScanFace className="w-4 h-4 shrink-0" />
                   <span>Face Scan</span>
                 </button>
                 <button
-                  onClick={() => selectTab('qr')}
+                  onClick={() => {
+                    setScannerMode('qr');
+                    selectTab('scan');
+                  }}
                   className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-slate-900 border border-amber-200 text-xs sm:text-sm font-semibold cursor-pointer transition"
                 >
                   <QrCode className="w-4 h-4 shrink-0" />
@@ -394,11 +427,10 @@ export default function App() {
       </footer>
 
       {/* Clean Classic Mobile Bottom Tab Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] print:hidden">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)] print:hidden">
         {[
           { id: 'overview', label: 'Home', icon: LayoutDashboard },
-          { id: 'scan', label: 'Face', icon: ScanFace },
-          { id: 'qr', label: 'QR', icon: QrCode },
+          { id: 'scan', label: 'Face & QR', icon: ScanFace },
           { id: 'directory', label: 'Voters', icon: Users },
           { id: 'households', label: 'Houses', icon: Home },
         ].map((tab) => {
