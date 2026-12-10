@@ -446,9 +446,6 @@ export default function VerifiedCitizenPage({
             </div>
           </div>
 
-          {/* Aadhaar Number & Front/Back Document Upload */}
-          <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
-
           {/* Face Retake / Photo Update Section */}
           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 print:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -723,6 +720,9 @@ export default function VerifiedCitizenPage({
                 </button>
               </div>
             </form>
+            <div className="px-5 pb-5 pt-2 border-t border-slate-100">
+              <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
+            </div>
           </div>
         </div>
       )}

@@ -355,6 +355,9 @@ export default function App() {
             selectedResidentId={selectedResidentId}
             initialQuery={quickSearch}
             isAdmin={isAdmin}
+            onOpenFullPage={(resident) =>
+              setVerifiedData({ resident, method: 'Electoral Roll Record', confidence: null })
+            }
             onClearSelected={() => setSelectedResidentId(null)}
             onDataChanged={refreshDashboard}
           />
@@ -362,7 +365,7 @@ export default function App() {
 
         {activeTab === 'households' && (
           <HouseholdsView
-            onOpenResident={openResidentInDirectory}
+            onOpenResident={openVerifiedById}
             onDataChanged={refreshDashboard}
           />
         )}

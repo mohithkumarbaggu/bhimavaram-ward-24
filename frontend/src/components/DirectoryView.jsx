@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
+import AadhaarSection from './AadhaarSection';
 import VoterCardModal from './VoterCardModal';
 
 const EMPTY_FORM = {
@@ -34,6 +35,7 @@ export default function DirectoryView({
   selectedResidentId,
   initialQuery = '',
   isAdmin = true,
+  onOpenFullPage,
   onClearSelected,
   onDataChanged,
 }) {
@@ -50,6 +52,7 @@ export default function DirectoryView({
   // Modal state
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingResident, setEditingResident] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -96,6 +99,10 @@ export default function DirectoryView({
   async function openDetail(id) {
     try {
       const data = await api.getResident(id);
+      if (onOpenFullPage) {
+        onOpenFullPage(data);
+        return;
+      }
       setDetailResident(data);
       setEnrollStatus('');
     } catch (err) {
@@ -105,12 +112,14 @@ export default function DirectoryView({
 
   function openCreate() {
     setEditingId(null);
+    setEditingResident(null);
     setForm(EMPTY_FORM);
     setShowForm(true);
   }
 
   function openEdit(r) {
     setEditingId(r.id);
+    setEditingResident(r);
     setForm({
       full_name: r.full_name || '',
       telugu_name: r.telugu_name || '',
@@ -641,6 +650,18 @@ export default function DirectoryView({
                 </button>
               </div>
             </form>
+            {editingId && editingResident && (
+              <div className="px-6 pb-6 pt-2 border-t border-slate-100">
+                <AadhaarSection
+                  resident={editingResident}
+                  onUpdated={(updated) => {
+                    setEditingResident((prev) => ({ ...(prev || {}), ...updated }));
+                    loadResidents();
+                    onDataChanged?.();
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}
