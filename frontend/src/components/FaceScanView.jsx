@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
+import { extractFaceEmbeddingFromBase64, warmupFaceModels } from '../faceBrowserEngine';
 import VoterCardModal from './VoterCardModal';
 
 export default function FaceScanView({ onOpenResident, onDataChanged, onVerified }) {
@@ -47,6 +48,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   const [cardResident, setCardResident] = useState(null);
 
   useEffect(() => {
+    warmupFaceModels().catch(() => {});
     api.listResidents({ limit: 50 }).then((res) => {
       setResidentsList(res.items || []);
     }).catch(() => {});
@@ -125,7 +127,17 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
       setVoterLookupError('');
     }
     try {
-      const res = await api.faceSearchBase64(b64, 'webcam', minConfidence);
+      const extracted = await extractFaceEmbeddingFromBase64(b64);
+      if (!extracted.faceDetected || !extracted.embedding) {
+        setResult({
+          face_detected: false,
+          faces: [],
+          matches: [],
+          message: 'No face detected in frame. Please center your face inside the oval.',
+        });
+        return;
+      }
+      const res = await api.faceSearchEmbedding(extracted.embedding, 'webcam', minConfidence);
       setResult(res);
       if (res.face_detected && !isAuto) {
         setCapturedBase64(b64);
@@ -183,7 +195,17 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
       setPreviewUrl(b64);
       setCapturedBase64(b64);
 
-      const res = await api.faceSearchBase64(b64, 'upload', minConfidence);
+      const extracted = await extractFaceEmbeddingFromBase64(b64);
+      if (!extracted.faceDetected || !extracted.embedding) {
+        setResult({
+          face_detected: false,
+          faces: [],
+          matches: [],
+          message: 'No face detected in the uploaded photo.',
+        });
+        return;
+      }
+      const res = await api.faceSearchEmbedding(extracted.embedding, 'upload', minConfidence);
       setResult(res);
       onDataChanged?.();
       if (res.matches?.length > 0 && onVerified) {

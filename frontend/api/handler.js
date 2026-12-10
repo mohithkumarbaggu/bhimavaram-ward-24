@@ -11,6 +11,56 @@ const SUPABASE_KEY =
 const DEFAULT_ADMIN_PASSCODE_HASH = crypto.createHash('sha256').update('2424').digest('hex');
 const DEFAULT_VOLUNTEER_PASSCODE_HASH = crypto.createHash('sha256').update('1124').digest('hex');
 
+let faceCache = null;
+let faceCacheAt = 0;
+
+function similarityToConfidencePct(similarity) {
+  if (similarity <= 0.15) return 0.0;
+  if (similarity < 0.5) {
+    const pct = ((similarity - 0.15) / 0.35) * 79.9;
+    return Math.round(Math.max(0, Math.min(79.9, pct)) * 10) / 10;
+  }
+  const pct = 80.0 + ((similarity - 0.5) / 0.3) * 19.9;
+  return Math.round(Math.max(80, Math.min(99.9, pct)) * 10) / 10;
+}
+
+async function getCachedFaceEmbeddings() {
+  const now = Date.now();
+  if (faceCache && now - faceCacheAt < 5 * 60 * 1000) {
+    return faceCache;
+  }
+  const rows = [];
+  let offset = 0;
+  const pageSize = 1000;
+  while (true) {
+    const { data } = await sbFetch(
+      `/rest/v1/residents?face_enrolled=is.true&face_embedding=neq.&select=id,face_embedding&order=id.asc&limit=${pageSize}&offset=${offset}`
+    );
+    if (!data || data.length === 0) break;
+    for (const r of data) {
+      if (!r.face_embedding) continue;
+      try {
+        const arr = JSON.parse(r.face_embedding);
+        if (!Array.isArray(arr) || arr.length === 0) continue;
+        let norm = 0;
+        for (let i = 0; i < arr.length; i++) norm += arr[i] * arr[i];
+        norm = Math.sqrt(norm);
+        if (norm === 0) continue;
+        const vec = new Float32Array(arr.length);
+        for (let i = 0; i < arr.length; i++) vec[i] = arr[i] / norm;
+        rows.push({ id: r.id, vec });
+      } catch {
+        // skip malformed embedding
+      }
+    }
+    if (data.length < pageSize) break;
+    offset += pageSize;
+  }
+  faceCache = rows;
+  faceCacheAt = now;
+  return faceCache;
+}
+
 function sbHeaders(extra = {}) {
   const h = {
     apikey: SUPABASE_KEY,
@@ -522,10 +572,15 @@ export default async function handler(req, res) {
         return res.status(502).json({ detail: `Photo upload failed: ${errTxt}` });
       }
       const photoUrl = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+      const patch = { photo_url: photoUrl, face_enrolled: true };
+      if (Array.isArray(body.face_embedding) && body.face_embedding.length > 0) {
+        patch.face_embedding = JSON.stringify(body.face_embedding);
+      }
       await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
         method: 'PATCH',
-        body: JSON.stringify({ photo_url: photoUrl, face_enrolled: true }),
+        body: JSON.stringify(patch),
       });
+      faceCache = null;
       await logActivity(actorName, actorRole || 'staff', 'FACE_RETAKE', `Updated face photo for ${voterKey}`);
       const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
       return res.status(200).json({ resident: formatResident(data[0]) });
@@ -613,11 +668,94 @@ export default async function handler(req, res) {
       return res.status(200).json({ total: Number.isNaN(total) ? 0 : total, items: data || [] });
     }
 
-    // 10. Face Search notice when running serverless without Python OpenCV
-    if (pathname === '/api/face-search') {
-      return res.status(503).json({
-        detail:
-          'Live biometric Face Scan requires the Python OpenCV engine (run ./start.sh locally or deploy Dockerfile on Render). Use QR Scanner or Voter ID Lookup right now!',
+    // 10. Serverless Biometric Face Search using 128-d SFace embedding from browser
+    if (pathname === '/api/face-search' && req.method === 'POST') {
+      const body = req.body || {};
+      const emb = body.embedding;
+      const scanType = String(body.scan_type || 'webcam');
+      const minConfidence = Number(body.min_confidence ?? 70);
+      const threshold = Number(body.threshold ?? 0.42);
+
+      if (!Array.isArray(emb) || emb.length === 0) {
+        return res.status(400).json({
+          detail: 'Face embedding missing. Please capture or upload a clear face photo.',
+        });
+      }
+
+      let qNorm = 0;
+      for (let i = 0; i < emb.length; i++) qNorm += emb[i] * emb[i];
+      qNorm = Math.sqrt(qNorm);
+      if (qNorm === 0) {
+        return res.status(400).json({ detail: 'Invalid face embedding.' });
+      }
+      const qVec = new Float32Array(emb.length);
+      for (let i = 0; i < emb.length; i++) qVec[i] = emb[i] / qNorm;
+
+      const candidates = await getCachedFaceEmbeddings();
+      const scores = [];
+      for (const c of candidates) {
+        if (c.vec.length !== qVec.length) continue;
+        let dot = 0;
+        for (let i = 0; i < qVec.length; i++) dot += qVec[i] * c.vec[i];
+        scores.push({ id: c.id, sim: dot });
+      }
+      scores.sort((a, b) => b.sim - a.sim);
+
+      let matches = [];
+      if (scores.length > 0) {
+        const top1 = scores[0].sim;
+        const top2 = scores.length > 1 ? scores[1].sim : 0;
+        const marginOk = !(top1 < 0.65 && top1 - top2 < 0.04);
+        if (marginOk) {
+          for (const s of scores.slice(0, 5)) {
+            const conf = similarityToConfidencePct(s.sim);
+            if (s.sim >= threshold && conf >= minConfidence) {
+              matches.push({ resident_id: s.id, similarity: Math.round(s.sim * 10000) / 10000, confidence: conf });
+            }
+          }
+        }
+      }
+
+      let enriched = [];
+      if (matches.length > 0) {
+        const idsParam = matches.map((m) => m.resident_id).join(',');
+        const { data: matchedRows } = await sbFetch(
+          `/rest/v1/residents?id=in.(${idsParam})&select=*`
+        );
+        const byId = {};
+        for (const r of matchedRows || []) byId[r.id] = r;
+        enriched = matches
+          .filter((m) => byId[m.resident_id])
+          .map((m) => ({
+            resident: formatResident(byId[m.resident_id]),
+            similarity: m.similarity,
+            confidence: m.confidence,
+          }));
+      }
+
+      try {
+        await sbFetch('/rest/v1/scan_logs', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: Date.now(),
+            matched_resident_id: enriched[0]?.resident?.id || null,
+            confidence: enriched[0]?.confidence || 0,
+            scan_type: scanType,
+            status: enriched.length > 0 ? 'matched' : 'no_match',
+          }),
+        });
+      } catch {
+        // non-fatal if scan_logs insert fails
+      }
+
+      return res.status(200).json({
+        face_detected: true,
+        faces: [{ detection_score: 1 }],
+        matches: enriched,
+        message:
+          enriched.length > 0
+            ? `Matched ${enriched[0].resident.full_name} (${enriched[0].confidence}%)`
+            : `No resident matched >= ${minConfidence}% confidence. Please enter Voter ID below.`,
       });
     }
 

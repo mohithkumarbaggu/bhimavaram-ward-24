@@ -499,6 +499,7 @@ def update_resident_aadhaar(
 
 @app.post("/api/face-search")
 async def face_search(
+    request: Request,
     file: Optional[UploadFile] = File(None),
     image_base64: Optional[str] = Form(None),
     scan_type: str = Form("webcam"),
@@ -506,22 +507,39 @@ async def face_search(
     min_confidence: float = Form(DEFAULT_MIN_CONFIDENCE),
     db: Session = Depends(get_db),
 ):
-    image_bytes: Optional[bytes] = None
-    if file is not None:
-        image_bytes = await file.read()
-    elif image_base64:
-        raw_b64 = image_base64.split(",", 1)[-1]
-        image_bytes = base64.b64decode(raw_b64)
+    emb_fast: Optional[List[float]] = None
+    faces_meta: List[Dict[str, Any]] = []
+    bgr = None
 
-    if not image_bytes:
-        raise HTTPException(status_code=400, detail="No image provided")
+    if "application/json" in (request.headers.get("content-type") or ""):
+        try:
+            j = await request.json()
+            if isinstance(j.get("embedding"), list) and len(j["embedding"]) > 0:
+                emb_fast = [float(x) for x in j["embedding"]]
+                faces_meta = [{"detection_score": 1.0}]
+            scan_type = str(j.get("scan_type") or scan_type)
+            threshold = float(j.get("threshold") or threshold)
+            min_confidence = float(j.get("min_confidence") or min_confidence)
+        except Exception:
+            pass
 
-    try:
-        bgr = face_engine.decode_image(image_bytes)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid image: {exc}")
+    if emb_fast is None:
+        image_bytes: Optional[bytes] = None
+        if file is not None:
+            image_bytes = await file.read()
+        elif image_base64:
+            raw_b64 = image_base64.split(",", 1)[-1]
+            image_bytes = base64.b64decode(raw_b64)
 
-    emb_fast, faces_meta = face_engine.detect_and_extract(bgr)
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="No image provided")
+
+        try:
+            bgr = face_engine.decode_image(image_bytes)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid image: {exc}")
+
+        emb_fast, faces_meta = face_engine.detect_and_extract(bgr)
     if emb_fast is None:
         log = ScanLog(
             matched_resident_id=None,
@@ -553,7 +571,7 @@ async def face_search(
         top_k=5,
     )
 
-    if not matches:
+    if not matches and bgr is not None:
         probes, _ = face_engine.detect_and_extract_probes(bgr)
         if len(probes) > 1:
             matches = face_engine.find_matches_multi(

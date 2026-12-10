@@ -87,11 +87,14 @@ export const api = {
     });
   },
 
-  enrollFaceBase64: (residentId, imageBase64) =>
+  enrollFaceBase64: (residentId, imageBase64, faceEmbedding = null) =>
     request(`/api/residents/${residentId}/enroll-face`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: imageBase64 }),
+      body: JSON.stringify({
+        image_base64: imageBase64,
+        ...(Array.isArray(faceEmbedding) ? { face_embedding: faceEmbedding } : {}),
+      }),
     }),
 
   saveAadhaar: (residentId, payload) =>
@@ -99,6 +102,17 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    }),
+
+  faceSearchEmbedding: (embedding, scanType = 'webcam', minConfidence = 70) =>
+    request('/api/face-search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        embedding,
+        scan_type: scanType,
+        min_confidence: minConfidence,
+      }),
     }),
 
   faceSearchBase64: (imageBase64, scanType = 'webcam', minConfidence = 70) => {

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
 import { AadhaarUploadFields, fileToBase64 } from './AadhaarSection';
+import { extractFaceEmbeddingFromBase64 } from '../faceBrowserEngine';
 
 export default function VerifiedCitizenPage({
   resident,
@@ -195,7 +196,14 @@ export default function VerifiedCitizenPage({
     setRetakeErr('');
     setRetakeMsg('');
     try {
-      const res = await api.enrollFaceBase64(resident.id, b64);
+      let emb = null;
+      try {
+        const extracted = await extractFaceEmbeddingFromBase64(b64);
+        if (extracted.faceDetected && extracted.embedding) emb = extracted.embedding;
+      } catch {
+        // proceed with photo update even if browser model fails
+      }
+      const res = await api.enrollFaceBase64(resident.id, b64, emb);
       setRetakeMsg('Face photo updated successfully for future scans!');
       if (res.resident) onResidentUpdated?.(res.resident);
     } catch (err) {
@@ -224,7 +232,14 @@ export default function VerifiedCitizenPage({
         image.src = dataUrl;
       });
       const b64 = compressCanvasToJpeg(img, 900, 0.82);
-      const res = await api.enrollFaceBase64(resident.id, b64);
+      let emb = null;
+      try {
+        const extracted = await extractFaceEmbeddingFromBase64(b64);
+        if (extracted.faceDetected && extracted.embedding) emb = extracted.embedding;
+      } catch {
+        // proceed with photo update even if browser model fails
+      }
+      const res = await api.enrollFaceBase64(resident.id, b64, emb);
       setRetakeMsg('Face photo updated successfully!');
       if (res.resident) onResidentUpdated?.(res.resident);
     } catch (err) {
