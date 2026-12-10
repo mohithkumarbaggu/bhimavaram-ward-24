@@ -283,28 +283,28 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   const showNotFound = result && (!result.face_detected || !topMatch);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-4">
       {/* Main Government Biometric Kiosk Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-[#111827] text-[#FFD100] shrink-0">
+            <div className="p-2 rounded-xl bg-[#FFD100] text-[#111827] shrink-0 shadow-xs">
               <ScanFace className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Biometric Face Verification
               </h2>
-              <p className="text-[11px] text-slate-800 truncate">
+              <p className="text-[11px] text-slate-300 truncate">
                 Bhimavaram Ward 24 &bull; Minimum {minConfidence}% Match Required
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827] text-[#FFD100] text-xs font-semibold shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/10">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Offline AI
+            Live AI
           </span>
         </div>
 
@@ -327,14 +327,14 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             />
           )}
           {!cameraActive && !previewUrl && (
-            <div className="text-center px-6 py-8 max-w-sm">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#FFD100]">
+            <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 py-8 bg-[radial-gradient(circle_at_center,rgba(255,209,0,0.12)_0%,transparent_65%)]">
+              <div className="w-16 h-16 mb-3 rounded-2xl bg-[#FFD100]/10 border border-[#FFD100]/30 flex items-center justify-center text-[#FFD100] shadow-inner">
                 <ScanFace className="w-8 h-8" />
               </div>
-              <p className="text-white text-sm sm:text-base font-bold">
+              <p className="text-white text-sm sm:text-base font-bold tracking-tight">
                 Ready for Citizen Face Scan
               </p>
-              <p className="text-slate-400 text-xs mt-1">
+              <p className="text-slate-400 text-xs mt-1 max-w-xs">
                 Tap Start Camera below or upload a clear photo to verify.
               </p>
             </div>
@@ -422,21 +422,22 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200 text-xs text-slate-600">
-            <div className="flex items-center gap-3">
-              <span>
-                Min Accuracy: <strong className="text-[#111827]">{minConfidence}%</strong>
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/80 text-xs text-slate-600">
+            <div className="flex items-center gap-2.5">
+              <span className="font-medium text-slate-500">Min Accuracy</span>
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-slate-900 font-bold text-[11px]">
+                {minConfidence}%
               </span>
-              <input
-                type="range"
-                min="70"
-                max="95"
-                step="1"
-                value={minConfidence}
-                onChange={(e) => setMinConfidence(parseInt(e.target.value, 10))}
-                className="w-28 sm:w-36 accent-[#111827]"
-              />
             </div>
+            <input
+              type="range"
+              min="70"
+              max="95"
+              step="1"
+              value={minConfidence}
+              onChange={(e) => setMinConfidence(parseInt(e.target.value, 10))}
+              className="w-32 sm:w-44 accent-[#111827] cursor-pointer"
+            />
           </div>
         </div>
       </div>
@@ -587,22 +588,11 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
         </div>
       )}
 
-      {/* Compact 3-Step Verification Guide */}
+      {/* Subtle Footer Tip */}
       {!showNotFound && (
-        <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs">
-          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
-            <span className="font-bold text-slate-900 block">1. Align Face</span>
-            <p className="text-slate-500 hidden sm:block mt-0.5">Center face inside the oval guide.</p>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
-            <span className="font-bold text-slate-900 block">2. Match (&ge;70%)</span>
-            <p className="text-slate-500 hidden sm:block mt-0.5">Matches Ward 24 biometric profiles.</p>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
-            <span className="font-bold text-slate-900 block">3. Open Record</span>
-            <p className="text-slate-500 hidden sm:block mt-0.5">Opens full citizen e-EPIC page.</p>
-          </div>
-        </div>
+        <p className="text-center text-[11px] text-slate-500 px-2">
+          1. Align face inside oval &bull; 2. Match &ge;{minConfidence}% &bull; 3. Opens citizen e-EPIC record
+        </p>
       )}
 
       {cardResident && (

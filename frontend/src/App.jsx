@@ -223,15 +223,15 @@ export default function App() {
         ) : (
           <>
             {activeTab === 'scan' && (
-              <div className="max-w-3xl mx-auto space-y-4">
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-200/80 border border-slate-200">
+              <div className="max-w-3xl mx-auto space-y-3.5">
+                <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
                   <button
                     type="button"
                     onClick={() => setScannerMode('face')}
                     className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
                       scannerMode === 'face'
                         ? 'bg-[#111827] text-[#FFD100] shadow-sm'
-                        : 'text-slate-700 hover:bg-white/60'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
                     <ScanFace className="w-4 h-4" />
@@ -243,7 +243,7 @@ export default function App() {
                     className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
                       scannerMode === 'qr'
                         ? 'bg-[#111827] text-[#FFD100] shadow-sm'
-                        : 'text-slate-700 hover:bg-white/60'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
                     <QrCode className="w-4 h-4" />

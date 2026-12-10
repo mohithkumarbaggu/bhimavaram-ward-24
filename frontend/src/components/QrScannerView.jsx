@@ -153,26 +153,26 @@ export default function QrScannerView({ onVerified }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl mx-auto space-y-4">
       {/* Main Government QR Kiosk Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-lg bg-[#111827] text-[#FFD100] shrink-0">
+            <div className="p-2 rounded-xl bg-[#FFD100] text-[#111827] shrink-0 shadow-xs">
               <QrCode className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Digital QR &amp; EPIC Verification
               </h2>
-              <p className="text-[11px] text-slate-800 truncate">
+              <p className="text-[11px] text-slate-300 truncate">
                 Scan Ward 24 QR card, e-EPIC QR, or enter Voter ID
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827] text-[#FFD100] text-xs font-semibold shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/10">
             <ShieldCheck className="w-3.5 h-3.5" />
             Instant Lookup
           </span>
@@ -188,23 +188,16 @@ export default function QrScannerView({ onVerified }) {
             className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
           />
           {!cameraActive && (
-            <div className="text-center px-6 py-10 max-w-sm">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-white/5 border border-white/15 flex items-center justify-center text-[#FFD100]">
+            <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 py-8 bg-[radial-gradient(circle_at_center,rgba(255,209,0,0.12)_0%,transparent_65%)]">
+              <div className="w-16 h-16 mb-3 rounded-2xl bg-[#FFD100]/10 border border-[#FFD100]/30 flex items-center justify-center text-[#FFD100] shadow-inner">
                 <QrCode className="w-8 h-8" />
               </div>
-              <p className="text-white text-sm sm:text-base font-semibold">
+              <p className="text-white text-sm sm:text-base font-bold tracking-tight">
                 Ready to Scan Citizen QR Code
               </p>
-              <p className="text-slate-400 text-xs mt-1.5 mb-5">
-                Point your camera at a Ward 24 QR card or official e-EPIC QR to open the citizen&rsquo;s verification sheet.
+              <p className="text-slate-400 text-xs mt-1 max-w-xs">
+                Tap Start QR Camera below or upload a QR image to look up the citizen.
               </p>
-              <button
-                onClick={() => startCamera()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFD100] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                Start QR Camera
-              </button>
             </div>
           )}
 
