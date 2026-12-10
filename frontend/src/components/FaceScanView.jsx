@@ -26,7 +26,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   const [cameraActive, setCameraActive] = useState(false);
   const [facingMode, setFacingMode] = useState('user');
   const [cameraError, setCameraError] = useState('');
-  const [autoScan, setAutoScan] = useState(false);
+  const [autoScan, setAutoScan] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [minConfidence, setMinConfidence] = useState(80);
 
@@ -59,11 +59,20 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
 
   useEffect(() => {
     if (autoScan && cameraActive) {
+      const initialTimer = setTimeout(() => {
+        if (!scanning) {
+          handleCaptureAndSearch(true);
+        }
+      }, 800);
       autoTimerRef.current = setInterval(() => {
         if (!scanning) {
           handleCaptureAndSearch(true);
         }
-      }, 2500);
+      }, 2000);
+      return () => {
+        clearTimeout(initialTimer);
+        if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+      };
     } else if (autoTimerRef.current) {
       clearInterval(autoTimerRef.current);
       autoTimerRef.current = null;
@@ -91,6 +100,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
         videoRef.current.srcObject = stream;
       }
       setCameraActive(true);
+      setAutoScan(true);
       setPreviewUrl('');
     } catch (err) {
       setCameraError(
@@ -437,7 +447,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                   onChange={(e) => setAutoScan(e.target.checked)}
                   className="rounded border-slate-300 text-[#111827]"
                 />
-                Auto-scan every 2.5s
+                Auto-scan every 2s
               </label>
             )}
           </div>
