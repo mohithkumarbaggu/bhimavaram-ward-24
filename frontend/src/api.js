@@ -101,7 +101,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  faceSearchBase64: (imageBase64, scanType = 'webcam', minConfidence = 80) => {
+  faceSearchBase64: (imageBase64, scanType = 'webcam', minConfidence = 70) => {
     const fd = new FormData();
     fd.append('image_base64', imageBase64);
     fd.append('scan_type', scanType);
@@ -112,7 +112,7 @@ export const api = {
     });
   },
 
-  faceSearchFile: (file, minConfidence = 80) => {
+  faceSearchFile: (file, minConfidence = 70) => {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('scan_type', 'upload');

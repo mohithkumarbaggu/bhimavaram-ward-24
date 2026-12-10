@@ -27,8 +27,8 @@ SFACE_URL = (
 # OpenCV SFace cosine similarity calibration for 1:N search across 2,600+ faces:
 # Balanced at 0.50 with a uniqueness margin check (top1 - top2 >= 0.06) and
 # multi-probe (original + CLAHE + flip) query matching for aged/low-light photos.
-DEFAULT_COSINE_THRESHOLD = 0.50
-DEFAULT_MIN_CONFIDENCE = 80.0
+DEFAULT_COSINE_THRESHOLD = 0.42
+DEFAULT_MIN_CONFIDENCE = 70.0
 
 
 def ensure_models_downloaded() -> None:
@@ -255,7 +255,7 @@ class FaceEngine:
 
         top1_sim = all_scores[0][0]
         top2_sim = all_scores[1][0] if len(all_scores) > 1 else 0.0
-        if top1_sim < 0.65 and (top1_sim - top2_sim) < 0.06:
+        if top1_sim < 0.65 and (top1_sim - top2_sim) < 0.04:
             return []
 
         scored: List[Dict[str, Any]] = []

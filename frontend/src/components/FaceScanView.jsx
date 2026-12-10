@@ -21,14 +21,12 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
-  const autoTimerRef = useRef(null);
 
   const [cameraActive, setCameraActive] = useState(false);
   const [facingMode, setFacingMode] = useState('user');
   const [cameraError, setCameraError] = useState('');
-  const [autoScan, setAutoScan] = useState(true);
   const [scanning, setScanning] = useState(false);
-  const [minConfidence, setMinConfidence] = useState(80);
+  const [minConfidence, setMinConfidence] = useState(70);
 
   const [previewUrl, setPreviewUrl] = useState('');
   const [capturedBase64, setCapturedBase64] = useState('');
@@ -57,31 +55,6 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
     };
   }, []);
 
-  useEffect(() => {
-    if (autoScan && cameraActive) {
-      const initialTimer = setTimeout(() => {
-        if (!scanning) {
-          handleCaptureAndSearch(true);
-        }
-      }, 800);
-      autoTimerRef.current = setInterval(() => {
-        if (!scanning) {
-          handleCaptureAndSearch(true);
-        }
-      }, 2000);
-      return () => {
-        clearTimeout(initialTimer);
-        if (autoTimerRef.current) clearInterval(autoTimerRef.current);
-      };
-    } else if (autoTimerRef.current) {
-      clearInterval(autoTimerRef.current);
-      autoTimerRef.current = null;
-    }
-    return () => {
-      if (autoTimerRef.current) clearInterval(autoTimerRef.current);
-    };
-  }, [autoScan, cameraActive, scanning, minConfidence]);
-
   async function startCamera(overrideFacing) {
     const mode = typeof overrideFacing === 'string' ? overrideFacing : facingMode;
     setCameraError('');
@@ -100,7 +73,6 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
         videoRef.current.srcObject = stream;
       }
       setCameraActive(true);
-      setAutoScan(true);
       setPreviewUrl('');
     } catch (err) {
       setCameraError(
@@ -118,11 +90,6 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   }
 
   function stopCamera() {
-    setAutoScan(false);
-    if (autoTimerRef.current) {
-      clearInterval(autoTimerRef.current);
-      autoTimerRef.current = null;
-    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -353,7 +320,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             <div className="absolute top-3 left-3 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur text-white text-[11px] font-semibold border border-white/10">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                {autoScan ? 'AUTO-SCAN' : 'LIVE'}
+                LIVE
               </span>
             </div>
           )}
@@ -430,7 +397,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
               </span>
               <input
                 type="range"
-                min="80"
+                min="70"
                 max="95"
                 step="1"
                 value={minConfidence}
@@ -438,18 +405,6 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
                 className="w-28 sm:w-36 accent-[#111827]"
               />
             </div>
-
-            {cameraActive && (
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={autoScan}
-                  onChange={(e) => setAutoScan(e.target.checked)}
-                  className="rounded border-slate-300 text-[#111827]"
-                />
-                Auto-scan every 2s
-              </label>
-            )}
           </div>
         </div>
       </div>
