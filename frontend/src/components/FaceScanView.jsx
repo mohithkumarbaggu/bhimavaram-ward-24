@@ -327,23 +327,16 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             />
           )}
           {!cameraActive && !previewUrl && (
-            <div className="text-center px-6 py-10 max-w-sm">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/5 border border-white/15 flex items-center justify-center text-[#FFD100]">
-                <Camera className="w-8 h-8" />
+            <div className="text-center px-6 py-8 max-w-sm">
+              <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#FFD100]">
+                <ScanFace className="w-8 h-8" />
               </div>
-              <p className="text-white text-sm sm:text-base font-semibold">
+              <p className="text-white text-sm sm:text-base font-bold">
                 Ready for Citizen Face Scan
               </p>
-              <p className="text-slate-400 text-xs mt-1.5 mb-5">
-                Start your camera or upload a photo. Matched citizens open directly on their official verification page.
+              <p className="text-slate-400 text-xs mt-1">
+                Tap Start Camera below or upload a clear photo to verify.
               </p>
-              <button
-                onClick={() => startCamera()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FFD100] hover:bg-amber-500 text-slate-950 text-sm font-bold shadow-md transition cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                Start Camera
-              </button>
             </div>
           )}
 
@@ -594,20 +587,20 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
         </div>
       )}
 
-      {/* 3-Step Verification Guide */}
+      {/* Compact 3-Step Verification Guide */}
       {!showNotFound && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#111827] block mb-0.5">1. Align Face</span>
-            <p className="text-slate-500">Center the citizen&rsquo;s face inside the oval guide in clear light.</p>
+        <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs">
+          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
+            <span className="font-bold text-slate-900 block">1. Align Face</span>
+            <p className="text-slate-500 hidden sm:block mt-0.5">Center face inside the oval guide.</p>
           </div>
-          <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#111827] block mb-0.5">2. Capture &amp; Match</span>
-            <p className="text-slate-500">Verifies against 2,642 local Ward 24 biometric profiles (&ge;80%).</p>
+          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
+            <span className="font-bold text-slate-900 block">2. Match (&ge;70%)</span>
+            <p className="text-slate-500 hidden sm:block mt-0.5">Matches Ward 24 biometric profiles.</p>
           </div>
-          <div className="bg-white rounded-lg border border-slate-200 p-3.5">
-            <span className="font-bold text-[#111827] block mb-0.5">3. Official Record</span>
-            <p className="text-slate-500">Automatically opens full e-EPIC &amp; household verification sheet.</p>
+          <div className="bg-white rounded-xl border border-slate-200 px-3 py-2.5 text-center sm:text-left">
+            <span className="font-bold text-slate-900 block">3. Open Record</span>
+            <p className="text-slate-500 hidden sm:block mt-0.5">Opens full citizen e-EPIC page.</p>
           </div>
         </div>
       )}
