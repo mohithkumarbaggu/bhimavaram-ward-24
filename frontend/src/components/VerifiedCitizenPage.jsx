@@ -1,14 +1,23 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
+  CameraOff,
   CheckCircle2,
   Download,
+  Edit3,
   Home,
+  Loader2,
   Printer,
+  RefreshCw,
   ShieldCheck,
+  SwitchCamera,
+  Upload,
   User,
   Users,
+  X,
 } from 'lucide-react';
-import { assetUrl } from '../api';
+import { api, assetUrl } from '../api';
 import AadhaarSection from './AadhaarSection';
 
 export default function VerifiedCitizenPage({
@@ -20,6 +29,138 @@ export default function VerifiedCitizenPage({
   onResidentUpdated,
 }) {
   if (!resident) return null;
+
+  // Pencil Edit Modal State
+  const [editing, setEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({});
+
+  // Face Retake State
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const [camOpen, setCamOpen] = useState(false);
+  const [facingMode, setFacingMode] = useState('user');
+  const [retakeBusy, setRetakeBusy] = useState(false);
+  const [retakeMsg, setRetakeMsg] = useState('');
+  const [retakeErr, setRetakeErr] = useState('');
+
+  useEffect(() => {
+    return () => stopCam();
+  }, []);
+
+  function openEditModal() {
+    setEditForm({
+      full_name: resident.full_name || '',
+      telugu_name: resident.telugu_name || '',
+      guardian_name: resident.guardian_name || '',
+      age: resident.age ?? '',
+      gender: resident.gender || 'Male',
+      phone: resident.phone || '',
+      door_no: resident.door_no || '',
+      street_name: resident.street_name || '',
+      epic_id: resident.epic_id || '',
+      booth_no: resident.booth_no || '',
+      serial_no: resident.serial_no || '',
+    });
+    setEditing(true);
+  }
+
+  async function handleSaveEdit(e) {
+    e.preventDefault();
+    setSavingEdit(true);
+    try {
+      const payload = {
+        ...editForm,
+        age: editForm.age === '' ? null : Number(editForm.age),
+      };
+      const updated = await api.updateResident(resident.id, payload);
+      onResidentUpdated?.(updated);
+      setEditing(false);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function startCam(overrideMode) {
+    const mode = typeof overrideMode === 'string' ? overrideMode : facingMode;
+    setRetakeErr('');
+    setRetakeMsg('');
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: mode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCamOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      }, 60);
+    } catch (err) {
+      setRetakeErr(err?.message || 'Unable to access camera.');
+    }
+  }
+
+  function stopCam() {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCamOpen(false);
+  }
+
+  function flipCam() {
+    const next = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(next);
+    if (camOpen) startCam(next);
+  }
+
+  async function captureAndUpdateFace() {
+    if (!videoRef.current) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    canvas.getContext('2d').drawImage(videoRef.current, 0, 0);
+    const b64 = canvas.toDataURL('image/jpeg', 0.92);
+    stopCam();
+    setRetakeBusy(true);
+    setRetakeErr('');
+    setRetakeMsg('');
+    try {
+      const res = await api.enrollFaceBase64(resident.id, b64);
+      setRetakeMsg('Face photo updated successfully for future scans!');
+      if (res.resident) onResidentUpdated?.(res.resident);
+    } catch (err) {
+      setRetakeErr(err.message);
+    } finally {
+      setRetakeBusy(false);
+    }
+  }
+
+  async function handleUploadFaceFile(file) {
+    if (!file) return;
+    setRetakeBusy(true);
+    setRetakeErr('');
+    setRetakeMsg('');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await api.enrollFaceBase64(resident.id, String(reader.result || ''));
+        setRetakeMsg('Face photo updated successfully!');
+        if (res.resident) onResidentUpdated?.(res.resident);
+      } catch (err) {
+        setRetakeErr(err.message);
+      } finally {
+        setRetakeBusy(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
   const todayStr = new Date()
     .toLocaleDateString('en-IN', {
@@ -46,27 +187,35 @@ export default function VerifiedCitizenPage({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111827] hover:bg-[#000000] text-white text-xs sm:text-sm font-semibold cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Scanner
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={openEditModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer"
+            title="Edit Citizen Details"
+          >
+            <Edit3 className="w-4 h-4" />
+            Edit Details
+          </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer"
           >
             <Printer className="w-4 h-4" />
-            Print / Save PDF
+            Print / PDF
           </button>
           <a
             href={assetUrl(`/api/residents/${resident.id}/qr`)}
             download={`ward24_qr_${resident.epic_id || resident.id}.png`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold"
           >
             <Download className="w-4 h-4" />
             Save QR
@@ -74,23 +223,23 @@ export default function VerifiedCitizenPage({
         </div>
       </div>
 
-      {/* Official Government Verification Sheet */}
+      {/* Official Verification Sheet */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden print:border print:shadow-none">
         {/* Verified Status Strip */}
-        <div className="bg-[#111827] text-white px-5 py-3.5 border-b-4 border-[#FFD100] flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-[#FFD100] shrink-0" />
+            <ShieldCheck className="w-6 h-6 text-[#111827] shrink-0" />
             <div>
-              <p className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-                Government of Andhra Pradesh &bull; Bhimavaram Municipality
+              <p className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+                Bhimavaram Municipality &bull; Ward No. 24
               </p>
               <h2 className="text-sm sm:text-base font-extrabold tracking-wide uppercase">
-                Verified Citizen &amp; Electoral Record &mdash; Ward No. 24
+                Verified Citizen &amp; Electoral Record
               </h2>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#138808] text-white text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#138808] text-white text-xs font-bold">
             <CheckCircle2 className="w-4 h-4" />
             {confidence !== null ? `${confidence}% Match · ${method}` : method}
           </div>
@@ -206,12 +355,20 @@ export default function VerifiedCitizenPage({
             </div>
           </div>
 
-          {/* Complete Official Details Table */}
-          <div className="rounded-lg border border-slate-300 overflow-hidden">
-            <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-300">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+          {/* Complete Official Details Table with Pencil Icon */}
+          <div className="rounded-xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
                 Official Citizen &amp; Electoral Roll Details
               </h3>
+              <button
+                onClick={openEditModal}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-amber-50 text-slate-800 text-xs font-semibold cursor-pointer print:hidden"
+                title="Edit Details"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                Edit
+              </button>
             </div>
             <div className="divide-y divide-slate-200 text-xs sm:text-sm">
               <DetailRow label="ఓటరు సంఖ్య / EPIC No." value={resident.epic_id || '—'} mono />
@@ -287,9 +444,104 @@ export default function VerifiedCitizenPage({
           {/* Aadhaar Number & Front/Back Document Upload */}
           <AadhaarSection resident={resident} onUpdated={onResidentUpdated} />
 
+          {/* Face Retake / Photo Update Section */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4 text-slate-700" />
+                  Face Retake &amp; Photo Update
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  If Face ID did not match earlier, retake a clear photo now to update this voter&rsquo;s profile.
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  resident.face_enrolled
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                }`}
+              >
+                {resident.face_enrolled ? 'Face Enrolled' : 'Not Enrolled'}
+              </span>
+            </div>
+
+            {camOpen ? (
+              <div className="space-y-3">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`w-full max-w-md rounded-xl bg-black aspect-video object-cover ${
+                    facingMode === 'user' ? 'scale-x-[-1]' : ''
+                  }`}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={captureAndUpdateFace}
+                    disabled={retakeBusy}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Capture &amp; Update Face
+                  </button>
+                  <button
+                    type="button"
+                    onClick={flipCam}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <SwitchCamera className="w-4 h-4" />
+                    Flip
+                  </button>
+                  <button
+                    type="button"
+                    onClick={stopCam}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    <CameraOff className="w-4 h-4" />
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => startCam()}
+                  disabled={retakeBusy}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-[#FFD100] text-xs font-bold cursor-pointer"
+                >
+                  {retakeBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                  Retake Face via Camera
+                </button>
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  Upload Clear Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleUploadFaceFile(e.target.files?.[0])}
+                  />
+                </label>
+              </div>
+            )}
+
+            {retakeErr && <p className="text-xs font-semibold text-rose-700">{retakeErr}</p>}
+            {retakeMsg && (
+              <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
+                <CheckCircle2 className="w-4 h-4" />
+                {retakeMsg}
+              </p>
+            )}
+          </div>
+
           {/* Linked Household Members */}
           {resident.family_members?.length > 0 && (
-            <div className="rounded-lg border border-slate-300 overflow-hidden">
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
               <div className="bg-[#111827] text-white px-4 py-2.5 flex items-center gap-2">
                 <Users className="w-4 h-4 text-[#FFD100]" />
                 <h3 className="text-xs font-bold uppercase tracking-wider">
@@ -322,6 +574,139 @@ export default function VerifiedCitizenPage({
           )}
         </div>
       </div>
+
+      {/* Pencil Edit Modal */}
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                Edit Citizen Details ({resident.epic_id || `#${resident.id}`})
+              </h3>
+              <button
+                onClick={() => setEditing(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                <input
+                  required
+                  value={editForm.full_name}
+                  onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Telugu Name</label>
+                <input
+                  value={editForm.telugu_name}
+                  onChange={(e) => setEditForm({ ...editForm, telugu_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Name</label>
+                <input
+                  value={editForm.guardian_name}
+                  onChange={(e) => setEditForm({ ...editForm, guardian_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
+                <input
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+                <input
+                  type="number"
+                  value={editForm.age}
+                  onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+                <select
+                  value={editForm.gender}
+                  onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Door No.</label>
+                <input
+                  value={editForm.door_no}
+                  onChange={(e) => setEditForm({ ...editForm, door_no: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Street / Locality</label>
+                <input
+                  value={editForm.street_name}
+                  onChange={(e) => setEditForm({ ...editForm, street_name: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">EPIC ID</label>
+                <input
+                  value={editForm.epic_id}
+                  onChange={(e) => setEditForm({ ...editForm, epic_id: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Booth</label>
+                  <input
+                    value={editForm.booth_no}
+                    onChange={(e) => setEditForm({ ...editForm, booth_no: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Serial</label>
+                  <input
+                    value={editForm.serial_no}
+                    onChange={(e) => setEditForm({ ...editForm, serial_no: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 font-bold cursor-pointer"
+                >
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -336,4 +721,3 @@ function DetailRow({ label, value, mono = false }) {
     </div>
   );
 }
-

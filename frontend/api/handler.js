@@ -422,7 +422,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ resident: formatResident(r) });
     }
 
-    // 7. Single Resident Detail
+    // 7. Single Resident Detail & Update
     const idMatch = pathname.match(/^\/api\/residents\/(\d+)$/);
     if (idMatch && req.method === 'GET') {
       const rid = idMatch[1];
@@ -438,6 +438,80 @@ export default async function handler(req, res) {
         family_members = (fam.data || []).map(formatResident);
       }
       return res.status(200).json({ ...formatResident(r), family_members });
+    }
+
+    if (idMatch && req.method === 'PUT') {
+      const rid = idMatch[1];
+      const body = req.body || {};
+      const allowed = [
+        'full_name',
+        'telugu_name',
+        'guardian_name',
+        'relation_to_head',
+        'age',
+        'gender',
+        'phone',
+        'epic_id',
+        'booth_no',
+        'serial_no',
+        'polling_station',
+        'door_no',
+        'street_name',
+        'occupation',
+        'welfare_schemes',
+      ];
+      const patch = {};
+      for (const k of allowed) {
+        if (body[k] !== undefined) patch[k] = body[k];
+      }
+      if (patch.epic_id) patch.epic_id = String(patch.epic_id).trim().toUpperCase();
+      if (patch.full_name) patch.search_key = phoneticKey(String(patch.full_name));
+
+      await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      await logActivity(actorName, actorRole || 'staff', 'RESIDENT_EDITED', `Edited resident #${rid}`);
+      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+      const r = data && data[0];
+      if (!r) return res.status(404).json({ detail: 'Resident not found' });
+      return res.status(200).json(formatResident(r));
+    }
+
+    // 7b. Resident Face Retake / Photo Update (JSON { image_base64 })
+    const enrollMatch = pathname.match(/^\/api\/residents\/(\d+)\/enroll-face$/);
+    if (enrollMatch && req.method === 'POST') {
+      const rid = enrollMatch[1];
+      const body = req.body || {};
+      let rawB64 = body.image_base64;
+      if (!rawB64 && typeof body === 'string') {
+        const m = body.match(/name="image_base64"\r\n\r\n([\s\S]*?)\r\n--/);
+        if (m) rawB64 = m[1].trim();
+      }
+      if (!rawB64) {
+        return res.status(400).json({ detail: 'No image_base64 provided.' });
+      }
+      const b64 = String(rawB64).split(',').pop();
+      const buf = Buffer.from(b64, 'base64');
+      const { data: existingRows } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=id,epic_id&limit=1`);
+      const existing = existingRows && existingRows[0];
+      if (!existing) return res.status(404).json({ detail: 'Resident not found' });
+      const voterKey = String(existing.epic_id || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
+      const remotePath = `voters/${voterKey}/face_retake.jpg`;
+
+      await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+        method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+        body: buf,
+      });
+      const photoUrl = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+      await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ photo_url: photoUrl, face_enrolled: true }),
+      });
+      await logActivity(actorName, actorRole || 'staff', 'FACE_RETAKE', `Updated face photo for ${voterKey}`);
+      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+      return res.status(200).json({ resident: formatResident(data[0]) });
     }
 
     // 8. QR / EPIC Lookup
