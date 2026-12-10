@@ -301,23 +301,23 @@ export default function DirectoryView({
       )}
 
       {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px]">
+      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+        <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name, guardian, door no, street, phone, or EPIC ID..."
-            className="w-full pl-10 pr-4 py-2 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#111827]"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
           <select
             value={gender}
             onChange={(e) => setGender(e.target.value)}
-            className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
           >
             <option value="">All Genders</option>
             <option value="Male">Male</option>
@@ -328,27 +328,29 @@ export default function DirectoryView({
           <select
             value={faceFilter}
             onChange={(e) => setFaceFilter(e.target.value)}
-            className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
           >
             <option value="">All Face Status</option>
             <option value="enrolled">Face Enrolled</option>
             <option value="pending">Not Enrolled</option>
           </select>
 
-          <button
-            onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#111827] hover:bg-[#000000] text-white text-sm font-semibold transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add Resident
-          </button>
+          {isAdmin && (
+            <button
+              onClick={openCreate}
+              className="col-span-2 sm:ml-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Add Resident
+            </button>
+          )}
         </div>
       </div>
 
       {/* Table (Desktop) & Cards (Mobile) */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-2.5 bg-slate-100 border-b border-slate-300 flex items-center justify-between text-xs text-slate-700">
-          <span>Showing <strong>{residents.length}</strong> of <strong>{total}</strong> Ward 24 records</span>
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span>Showing <strong className="text-slate-900">{residents.length}</strong> of <strong className="text-slate-900">{total}</strong> Ward 24 records</span>
         </div>
 
         {/* Mobile Citizen Cards */}
