@@ -171,8 +171,15 @@ export default async function handler(req, res) {
     // 1b. Admin Workers & Logs (Admin Only)
     if (pathname === '/api/admin/workers' && req.method === 'GET') {
       if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
-      const { data } = await sbFetch('/rest/v1/workers?select=id,full_name,phone,booth_no,is_active,last_login_at,created_at&order=id.desc');
-      return res.status(200).json({ items: data || [] });
+      try {
+        const { data } = await sbFetch('/rest/v1/workers?select=id,full_name,phone,booth_no,is_active,last_login_at,created_at&order=id.desc');
+        return res.status(200).json({ items: data || [] });
+      } catch (err) {
+        if (err.message?.includes('schema cache')) {
+          return res.status(200).json({ items: [], setup_required: true });
+        }
+        throw err;
+      }
     }
 
     if (pathname === '/api/admin/workers' && req.method === 'POST') {
@@ -228,8 +235,15 @@ export default async function handler(req, res) {
     if (pathname === '/api/admin/logs' && req.method === 'GET') {
       if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
       const limit = Math.min(300, parseInt(urlObj.searchParams.get('limit') || '100', 10));
-      const { data } = await sbFetch(`/rest/v1/activity_logs?select=*&order=created_at.desc&limit=${limit}`);
-      return res.status(200).json({ items: data || [] });
+      try {
+        const { data } = await sbFetch(`/rest/v1/activity_logs?select=*&order=created_at.desc&limit=${limit}`);
+        return res.status(200).json({ items: data || [] });
+      } catch (err) {
+        if (err.message?.includes('schema cache')) {
+          return res.status(200).json({ items: [], setup_required: true });
+        }
+        throw err;
+      }
     }
 
     // 2. Health
