@@ -136,17 +136,22 @@ export default function DirectoryView({
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
-        ...form,
-        age: form.age === '' ? null : Number(form.age),
-        welfare_schemes: form.welfare_schemes
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
+      const payload = isAdmin
+        ? {
+            ...form,
+            age: form.age === '' ? null : Number(form.age),
+            welfare_schemes: form.welfare_schemes
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          }
+        : {
+            phone: form.phone,
+            aadhaar_number: form.aadhaar_number,
+          };
       if (editingId) {
         await api.updateResident(editingId, payload);
-      } else {
+      } else if (isAdmin) {
         await api.createResident(payload);
       }
       setShowForm(false);
@@ -475,62 +480,71 @@ export default function DirectoryView({
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>
-                <input
-                  required
-                  value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Telugu Name</label>
-                <input
-                  value={form.telugu_name}
-                  onChange={(e) => setForm({ ...form, telugu_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Door No.</label>
-                <input
-                  value={form.door_no}
-                  onChange={(e) => setForm({ ...form, door_no: e.target.value })}
-                  placeholder="e.g. 24-1-102"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Street / Locality</label>
-                <input
-                  value={form.street_name}
-                  onChange={(e) => setForm({ ...form, street_name: e.target.value })}
-                  placeholder="e.g. Juvvalapalem Road"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Age</label>
-                <input
-                  type="number"
-                  value={form.age}
-                  onChange={(e) => setForm({ ...form, age: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Gender</label>
-                <select
-                  value={form.gender}
-                  onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
+              {!isAdmin && (
+                <div className="sm:col-span-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-medium">
+                  Volunteer access: You can only update Phone Number and Aadhaar Number here (or open the resident to upload Aadhaar photos and retake Face ID).
+                </div>
+              )}
+              {isAdmin && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>
+                    <input
+                      required
+                      value={form.full_name}
+                      onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Telugu Name</label>
+                    <input
+                      value={form.telugu_name}
+                      onChange={(e) => setForm({ ...form, telugu_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Door No.</label>
+                    <input
+                      value={form.door_no}
+                      onChange={(e) => setForm({ ...form, door_no: e.target.value })}
+                      placeholder="e.g. 24-1-102"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Street / Locality</label>
+                    <input
+                      value={form.street_name}
+                      onChange={(e) => setForm({ ...form, street_name: e.target.value })}
+                      placeholder="e.g. Juvvalapalem Road"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Age</label>
+                    <input
+                      type="number"
+                      value={form.age}
+                      onChange={(e) => setForm({ ...form, age: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Gender</label>
+                    <select
+                      value={form.gender}
+                      onChange={(e) => setForm({ ...form, gender: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </>
+              )}
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Phone</label>
                 <input
@@ -539,49 +553,53 @@ export default function DirectoryView({
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Relation to Head</label>
-                <input
-                  value={form.relation_to_head}
-                  onChange={(e) => setForm({ ...form, relation_to_head: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Voter EPIC ID</label>
-                <input
-                  value={form.epic_id}
-                  onChange={(e) => setForm({ ...form, epic_id: e.target.value })}
-                  placeholder="e.g. AP241420108"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Booth No.</label>
-                  <input
-                    value={form.booth_no}
-                    onChange={(e) => setForm({ ...form, booth_no: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Serial No.</label>
-                  <input
-                    value={form.serial_no}
-                    onChange={(e) => setForm({ ...form, serial_no: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Occupation</label>
-                <input
-                  value={form.occupation}
-                  onChange={(e) => setForm({ ...form, occupation: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
+              {isAdmin && (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Relation to Head</label>
+                    <input
+                      value={form.relation_to_head}
+                      onChange={(e) => setForm({ ...form, relation_to_head: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Voter EPIC ID</label>
+                    <input
+                      value={form.epic_id}
+                      onChange={(e) => setForm({ ...form, epic_id: e.target.value })}
+                      placeholder="e.g. AP241420108"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Booth No.</label>
+                      <input
+                        value={form.booth_no}
+                        onChange={(e) => setForm({ ...form, booth_no: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">Serial No.</label>
+                      <input
+                        value={form.serial_no}
+                        onChange={(e) => setForm({ ...form, serial_no: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">Occupation</label>
+                    <input
+                      value={form.occupation}
+                      onChange={(e) => setForm({ ...form, occupation: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                </>
+              )}
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Full Aadhaar Number (12 Digits)</label>
                 <input
@@ -593,17 +611,19 @@ export default function DirectoryView({
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Welfare Schemes (comma separated)
-                </label>
-                <input
-                  value={form.welfare_schemes}
-                  onChange={(e) => setForm({ ...form, welfare_schemes: e.target.value })}
-                  placeholder="e.g. NTR Bharosa Pension, Deepam-2, Arogyasri"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
+              {isAdmin && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Welfare Schemes (comma separated)
+                  </label>
+                  <input
+                    value={form.welfare_schemes}
+                    onChange={(e) => setForm({ ...form, welfare_schemes: e.target.value })}
+                    placeholder="e.g. NTR Bharosa Pension, Deepam-2, Arogyasri"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              )}
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button
                   type="button"

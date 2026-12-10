@@ -213,6 +213,7 @@ export default function App() {
             resident={verifiedData.resident}
             method={verifiedData.method}
             confidence={verifiedData.confidence}
+            isAdmin={isAdmin}
             onBack={() => setVerifiedData(null)}
             onSelectFamilyMember={openVerifiedById}
             onResidentUpdated={(updated) =>

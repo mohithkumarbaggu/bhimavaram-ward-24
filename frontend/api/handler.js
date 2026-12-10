@@ -443,26 +443,35 @@ export default async function handler(req, res) {
     if (idMatch && req.method === 'PUT') {
       const rid = idMatch[1];
       const body = req.body || {};
-      const allowed = [
-        'full_name',
-        'telugu_name',
-        'guardian_name',
-        'relation_to_head',
-        'age',
-        'gender',
-        'phone',
-        'epic_id',
-        'booth_no',
-        'serial_no',
-        'polling_station',
-        'door_no',
-        'street_name',
-        'occupation',
-        'welfare_schemes',
-      ];
+      const isVolunteer = actorRole === 'volunteer';
+      const allowed = isVolunteer
+        ? ['phone', 'aadhaar_number']
+        : [
+            'full_name',
+            'telugu_name',
+            'guardian_name',
+            'relation_to_head',
+            'age',
+            'gender',
+            'phone',
+            'aadhaar_number',
+            'epic_id',
+            'booth_no',
+            'serial_no',
+            'polling_station',
+            'door_no',
+            'street_name',
+            'occupation',
+            'welfare_schemes',
+          ];
       const patch = {};
       for (const k of allowed) {
         if (body[k] !== undefined) patch[k] = body[k];
+      }
+      if (patch.aadhaar_number !== undefined) {
+        const digits = String(patch.aadhaar_number || '').replace(/\D/g, '').slice(0, 12);
+        patch.aadhaar_number = digits;
+        if (digits.length >= 4) patch.aadhaar_last4 = digits.slice(-4);
       }
       if (patch.epic_id) patch.epic_id = String(patch.epic_id).trim().toUpperCase();
       if (patch.full_name) patch.search_key = phoneticKey(String(patch.full_name));

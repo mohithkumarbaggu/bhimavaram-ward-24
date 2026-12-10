@@ -365,13 +365,23 @@ def create_resident(payload: ResidentCreate, db: Session = Depends(get_db)):
 
 @app.put("/api/residents/{resident_id}")
 def update_resident(
-    resident_id: int, payload: ResidentUpdate, db: Session = Depends(get_db)
+    resident_id: int,
+    payload: ResidentUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
 ):
     res = db.query(Resident).filter(Resident.id == resident_id).first()
     if not res:
         raise HTTPException(status_code=404, detail="Resident not found")
 
+    actor_role = (request.headers.get("X-Actor-Role") or "admin").strip().lower()
     update_data = payload.model_dump(exclude_unset=True)
+    if actor_role == "volunteer":
+        update_data = {
+            k: v
+            for k, v in update_data.items()
+            if k in {"phone", "aadhaar_number", "aadhaar_last4"}
+        }
     for key, val in update_data.items():
         if key == "welfare_schemes" and val is not None:
             setattr(res, key, json.dumps(val))

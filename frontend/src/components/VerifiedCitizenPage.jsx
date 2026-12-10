@@ -24,6 +24,7 @@ export default function VerifiedCitizenPage({
   resident,
   method = 'Biometric Verification',
   confidence = null,
+  isAdmin = true,
   onBack,
   onSelectFamilyMember,
   onResidentUpdated,
@@ -69,10 +70,14 @@ export default function VerifiedCitizenPage({
     e.preventDefault();
     setSavingEdit(true);
     try {
-      const payload = {
-        ...editForm,
-        age: editForm.age === '' ? null : Number(editForm.age),
-      };
+      const payload = isAdmin
+        ? {
+            ...editForm,
+            age: editForm.age === '' ? null : Number(editForm.age),
+          }
+        : {
+            phone: editForm.phone,
+          };
       const updated = await api.updateResident(resident.id, payload);
       onResidentUpdated?.(updated);
       setEditing(false);
@@ -591,102 +596,116 @@ export default function VerifiedCitizenPage({
               </button>
             </div>
             <form onSubmit={handleSaveEdit} className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
-                <input
-                  required
-                  value={editForm.full_name}
-                  onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Telugu Name</label>
-                <input
-                  value={editForm.telugu_name}
-                  onChange={(e) => setEditForm({ ...editForm, telugu_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Name</label>
-                <input
-                  value={editForm.guardian_name}
-                  onChange={(e) => setEditForm({ ...editForm, guardian_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
+              {!isAdmin && (
+                <div className="sm:col-span-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-medium">
+                  Volunteer access: You can update only the Phone Number here. To update Aadhaar number/photos or Face Retake, use the sections below on the citizen page.
+                </div>
+              )}
+              {isAdmin && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                    <input
+                      required
+                      value={editForm.full_name}
+                      onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Telugu Name</label>
+                    <input
+                      value={editForm.telugu_name}
+                      onChange={(e) => setEditForm({ ...editForm, telugu_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Name</label>
+                    <input
+                      value={editForm.guardian_name}
+                      onChange={(e) => setEditForm({ ...editForm, guardian_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                </>
+              )}
+              <div className={!isAdmin ? 'sm:col-span-2' : ''}>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
                 <input
                   value={editForm.phone}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  placeholder="Enter 10-digit mobile number"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
-                <input
-                  type="number"
-                  value={editForm.age}
-                  onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
-                <select
-                  value={editForm.gender}
-                  onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                >
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Door No.</label>
-                <input
-                  value={editForm.door_no}
-                  onChange={(e) => setEditForm({ ...editForm, door_no: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Street / Locality</label>
-                <input
-                  value={editForm.street_name}
-                  onChange={(e) => setEditForm({ ...editForm, street_name: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">EPIC ID</label>
-                <input
-                  value={editForm.epic_id}
-                  onChange={(e) => setEditForm({ ...editForm, epic_id: e.target.value })}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Booth</label>
-                  <input
-                    value={editForm.booth_no}
-                    onChange={(e) => setEditForm({ ...editForm, booth_no: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Serial</label>
-                  <input
-                    value={editForm.serial_no}
-                    onChange={(e) => setEditForm({ ...editForm, serial_no: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  />
-                </div>
-              </div>
+              {isAdmin && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+                    <input
+                      type="number"
+                      value={editForm.age}
+                      onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+                    <select
+                      value={editForm.gender}
+                      onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Door No.</label>
+                    <input
+                      value={editForm.door_no}
+                      onChange={(e) => setEditForm({ ...editForm, door_no: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Street / Locality</label>
+                    <input
+                      value={editForm.street_name}
+                      onChange={(e) => setEditForm({ ...editForm, street_name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">EPIC ID</label>
+                    <input
+                      value={editForm.epic_id}
+                      onChange={(e) => setEditForm({ ...editForm, epic_id: e.target.value })}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Booth</label>
+                      <input
+                        value={editForm.booth_no}
+                        onChange={(e) => setEditForm({ ...editForm, booth_no: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Serial</label>
+                      <input
+                        value={editForm.serial_no}
+                        onChange={(e) => setEditForm({ ...editForm, serial_no: e.target.value })}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
               <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
                 <button
                   type="button"
