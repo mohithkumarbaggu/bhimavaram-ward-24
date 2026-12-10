@@ -185,8 +185,8 @@ export async function extractFaceEmbeddingFromBase64(dataUrl) {
   workCtx.drawImage(img, 0, 0, workW, workH);
   const workImgData = workCtx.getImageData(0, 0, workW, workH);
 
-  // Prepare 320x320 letterboxed BGR tensor for YuNet
-  const detSize = 320;
+  // Prepare 640x640 letterboxed BGR tensor for YuNet
+  const detSize = 640;
   const detScale = Math.min(detSize / workW, detSize / workH);
   const padW = Math.round(workW * detScale);
   const padH = Math.round(workH * detScale);
