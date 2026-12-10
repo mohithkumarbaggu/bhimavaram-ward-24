@@ -198,5 +198,26 @@ export const api = {
     }),
 
   listAdminLogs: (limit = 100) => request(`/api/admin/logs?limit=${limit}`),
+
+  getWardServices: () => request('/api/ward-alerts'),
+
+  createWardAlert: (payload) =>
+    request('/api/ward-alerts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteWardAlert: (id) =>
+    request(`/api/ward-alerts/${id}`, {
+      method: 'DELETE',
+    }),
+
+  createHealthRequest: (payload) =>
+    request('/api/health-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
 };
 

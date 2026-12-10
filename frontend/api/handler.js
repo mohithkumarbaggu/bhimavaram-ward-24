@@ -668,6 +668,92 @@ export default async function handler(req, res) {
       return res.status(200).json({ total: Number.isNaN(total) ? 0 : total, items: data || [] });
     }
 
+    // 9b. Ward Alerts & Health Service Requests (persisted in activity_logs)
+    if (pathname === '/api/ward-alerts' && req.method === 'GET') {
+      const { data } = await sbFetch(
+        '/rest/v1/activity_logs?action=in.(WARD_ALERT,HEALTH_REQUEST)&order=created_at.desc&limit=50'
+      );
+      const alerts = [];
+      const health_requests = [];
+      for (const row of data || []) {
+        let parsed = {};
+        try {
+          parsed = JSON.parse(row.details || '{}');
+        } catch {
+          parsed = { message: row.details || '' };
+        }
+        const item = {
+          id: row.id,
+          created_at: row.created_at,
+          actor_name: row.actor_name,
+          ...parsed,
+        };
+        if (row.action === 'WARD_ALERT') alerts.push(item);
+        else if (row.action === 'HEALTH_REQUEST') health_requests.push(item);
+      }
+      return res.status(200).json({ alerts, health_requests });
+    }
+
+    if (pathname === '/api/ward-alerts' && req.method === 'POST') {
+      const body = req.body || {};
+      const title = String(body.title || '').trim();
+      const message = String(body.message || '').trim();
+      if (!title || !message) {
+        return res.status(400).json({ detail: 'Alert title and message are required.' });
+      }
+      const payload = {
+        title,
+        message,
+        category: String(body.category || 'Urgent'),
+        booth_no: String(body.booth_no || 'All Booths'),
+      };
+      const { data } = await sbFetch('/rest/v1/activity_logs', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          actor_name: actorName || 'Ward Admin',
+          actor_role: actorRole || 'admin',
+          action: 'WARD_ALERT',
+          details: JSON.stringify(payload),
+        }),
+      });
+      return res.status(201).json({ ok: true, item: data?.[0] || payload });
+    }
+
+    const alertDelMatch = pathname.match(/^\/api\/ward-alerts\/(\d+)$/);
+    if (alertDelMatch && req.method === 'DELETE') {
+      const aid = alertDelMatch[1];
+      await sbFetch(`/rest/v1/activity_logs?id=eq.${aid}`, { method: 'DELETE' });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (pathname === '/api/health-requests' && req.method === 'POST') {
+      const body = req.body || {};
+      const citizen_name = String(body.citizen_name || '').trim();
+      const service_type = String(body.service_type || 'Medical Camp').trim();
+      if (!citizen_name) {
+        return res.status(400).json({ detail: 'Citizen name is required.' });
+      }
+      const payload = {
+        citizen_name,
+        epic_id: String(body.epic_id || '').trim().toUpperCase(),
+        phone: String(body.phone || '').trim(),
+        service_type,
+        notes: String(body.notes || '').trim(),
+      };
+      const { data } = await sbFetch('/rest/v1/activity_logs', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          actor_name: actorName || 'Portal User',
+          actor_role: actorRole || 'staff',
+          action: 'HEALTH_REQUEST',
+          details: JSON.stringify(payload),
+        }),
+      });
+      return res.status(201).json({ ok: true, item: data?.[0] || payload });
+    }
+
     // 10. Serverless Biometric Face Search using 128-d SFace embedding from browser
     if (pathname === '/api/face-search' && req.method === 'POST') {
       const body = req.body || {};
