@@ -93,3 +93,27 @@ class ScanLog(Base):
 
     matched_resident = relationship("Resident", back_populates="scan_logs")
 
+
+class Worker(Base):
+    __tablename__ = "workers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(200), nullable=False)
+    phone = Column(String(32), default="")
+    booth_no = Column(String(32), default="24/2")
+    passcode_hash = Column(String(128), nullable=False)
+    is_active = Column(Boolean, default=True)
+    last_login_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    actor_name = Column(String(200), default="System")
+    actor_role = Column(String(32), default="admin")
+    action = Column(String(64), nullable=False)
+    details = Column(Text, default="")
+    created_at = Column(DateTime, default=utcnow, index=True)
+

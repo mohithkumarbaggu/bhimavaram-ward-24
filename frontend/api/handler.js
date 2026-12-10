@@ -81,12 +81,23 @@ function formatResident(r) {
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-Actor-Name,X-Actor-Role');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = urlObj.pathname;
+  const actorRole = String(req.headers['x-actor-role'] || '').toLowerCase();
+  const actorName = String(req.headers['x-actor-name'] || '').trim() || 'Ward Admin';
+
+  async function logActivity(name, role, action, details = '') {
+    try {
+      await sbFetch('/rest/v1/activity_logs', {
+        method: 'POST',
+        body: JSON.stringify({ actor_name: name, actor_role: role, action, details }),
+      });
+    } catch {}
+  }
 
   try {
     // 1. Auth Verify (Ward Admin & Volunteer)
@@ -97,19 +108,128 @@ export default async function handler(req, res) {
       const workerName = String(body.worker_name || '').trim();
       if (!code) return res.status(400).json({ detail: 'Passcode is required.' });
       const hash = crypto.createHash('sha256').update(code).digest('hex');
-      const expected =
-        role === 'admin'
-          ? process.env.PORTAL_PASSCODE_HASH || DEFAULT_ADMIN_PASSCODE_HASH
-          : process.env.VOLUNTEER_PASSCODE_HASH || DEFAULT_VOLUNTEER_PASSCODE_HASH;
-      if (hash !== expected) {
-        return res.status(401).json({ detail: `Invalid ${role} passcode. Please try again.` });
+
+      if (role === 'volunteer') {
+        try {
+          const { data: workers } = await sbFetch(
+            `/rest/v1/workers?is_active=is.true&passcode_hash=eq.${hash}&select=*`
+          );
+          if (workers && workers.length > 0) {
+            const matched =
+              workers.find(
+                (w) =>
+                  !workerName ||
+                  w.full_name.toLowerCase().includes(workerName.toLowerCase()) ||
+                  w.phone === workerName
+              ) || workers[0];
+            await sbFetch(`/rest/v1/workers?id=eq.${matched.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ last_login_at: new Date().toISOString() }),
+            }).catch(() => {});
+            await logActivity(
+              matched.full_name,
+              'volunteer',
+              'LOGIN',
+              `Worker logged in (Booth ${matched.booth_no || '24/2'})`
+            );
+            return res.status(200).json({
+              authenticated: true,
+              role: 'volunteer',
+              display_name: matched.full_name,
+              token: crypto.randomUUID(),
+            });
+          }
+        } catch {}
+
+        const expectedVol = process.env.VOLUNTEER_PASSCODE_HASH || DEFAULT_VOLUNTEER_PASSCODE_HASH;
+        if (hash !== expectedVol) {
+          return res.status(401).json({ detail: 'Invalid volunteer passcode. Please try again.' });
+        }
+        const display = workerName || 'Ward Volunteer';
+        await logActivity(display, 'volunteer', 'LOGIN', 'Volunteer logged in (shared passcode)');
+        return res.status(200).json({
+          authenticated: true,
+          role: 'volunteer',
+          display_name: display,
+          token: crypto.randomUUID(),
+        });
       }
+
+      const expected = process.env.PORTAL_PASSCODE_HASH || DEFAULT_ADMIN_PASSCODE_HASH;
+      if (hash !== expected) {
+        return res.status(401).json({ detail: 'Invalid admin passcode. Please try again.' });
+      }
+      await logActivity('Ward Admin', 'admin', 'LOGIN', 'Ward Admin logged in');
       return res.status(200).json({
         authenticated: true,
-        role,
-        display_name: role === 'admin' ? 'Ward Admin' : workerName || 'Ward Volunteer',
+        role: 'admin',
+        display_name: 'Ward Admin',
         token: crypto.randomUUID(),
       });
+    }
+
+    // 1b. Admin Workers & Logs (Admin Only)
+    if (pathname === '/api/admin/workers' && req.method === 'GET') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const { data } = await sbFetch('/rest/v1/workers?select=id,full_name,phone,booth_no,is_active,last_login_at,created_at&order=id.desc');
+      return res.status(200).json({ items: data || [] });
+    }
+
+    if (pathname === '/api/admin/workers' && req.method === 'POST') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const body = req.body || {};
+      const full_name = String(body.full_name || '').trim();
+      const passcode = String(body.passcode || '').trim();
+      if (!full_name || passcode.length < 4) {
+        return res.status(400).json({ detail: 'Worker name and passcode (min 4 chars) required.' });
+      }
+      const passcode_hash = crypto.createHash('sha256').update(passcode).digest('hex');
+      const { data } = await sbFetch('/rest/v1/workers', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          full_name,
+          phone: String(body.phone || '').trim(),
+          booth_no: String(body.booth_no || '24/2').trim() || '24/2',
+          passcode_hash,
+          is_active: true,
+        }),
+      });
+      await logActivity(actorName, 'admin', 'WORKER_ADDED', `Added volunteer worker: ${full_name}`);
+      return res.status(200).json((data && data[0]) || { full_name });
+    }
+
+    const workerPatchMatch = pathname.match(/^\/api\/admin\/workers\/(\d+)$/);
+    if (workerPatchMatch && req.method === 'PATCH') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const wid = workerPatchMatch[1];
+      const body = req.body || {};
+      const patch = {};
+      if (typeof body.is_active === 'boolean') patch.is_active = body.is_active;
+      if (body.passcode) {
+        patch.passcode_hash = crypto.createHash('sha256').update(String(body.passcode).trim()).digest('hex');
+      }
+      await sbFetch(`/rest/v1/workers?id=eq.${wid}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      await logActivity(actorName, 'admin', 'WORKER_UPDATED', `Updated worker #${wid}`);
+      return res.status(200).json({ updated: true });
+    }
+
+    if (workerPatchMatch && req.method === 'DELETE') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const wid = workerPatchMatch[1];
+      await sbFetch(`/rest/v1/workers?id=eq.${wid}`, { method: 'DELETE' });
+      await logActivity(actorName, 'admin', 'WORKER_DELETED', `Removed worker #${wid}`);
+      return res.status(200).json({ deleted: true });
+    }
+
+    if (pathname === '/api/admin/logs' && req.method === 'GET') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const limit = Math.min(300, parseInt(urlObj.searchParams.get('limit') || '100', 10));
+      const { data } = await sbFetch(`/rest/v1/activity_logs?select=*&order=created_at.desc&limit=${limit}`);
+      return res.status(200).json({ items: data || [] });
     }
 
     // 2. Health

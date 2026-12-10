@@ -6,8 +6,26 @@ export function assetUrl(path) {
   return `${BASE}${path}`;
 }
 
+function getActorHeaders() {
+  try {
+    const raw = sessionStorage.getItem('ward24_session');
+    if (!raw) return {};
+    const s = JSON.parse(raw);
+    return {
+      'X-Actor-Name': s.displayName || 'Ward Staff',
+      'X-Actor-Role': s.role || 'admin',
+    };
+  } catch {
+    return {};
+  }
+}
+
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, options);
+  const mergedHeaders = {
+    ...getActorHeaders(),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(`${BASE}${path}`, { ...options, headers: mergedHeaders });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -139,11 +157,34 @@ export const api = {
       body: JSON.stringify({ passcode, role, worker_name }),
     }),
 
-  changePasscode: (current_passcode, new_passcode) =>
+  changePasscode: (current_passcode, new_passcode, target_role = 'admin') =>
     request('/api/auth/change-passcode', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ current_passcode, new_passcode }),
+      body: JSON.stringify({ current_passcode, new_passcode, target_role }),
     }),
+
+  listWorkers: () => request('/api/admin/workers'),
+
+  createWorker: (data) =>
+    request('/api/admin/workers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+
+  updateWorker: (id, data) =>
+    request(`/api/admin/workers/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }),
+
+  deleteWorker: (id) =>
+    request(`/api/admin/workers/${id}`, {
+      method: 'DELETE',
+    }),
+
+  listAdminLogs: (limit = 100) => request(`/api/admin/logs?limit=${limit}`),
 };
 

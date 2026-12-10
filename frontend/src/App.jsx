@@ -10,6 +10,7 @@ import {
   MapPin,
   QrCode,
   ScanFace,
+  Shield,
   ShieldCheck,
   Users,
   Vote,
@@ -22,6 +23,7 @@ import HouseholdsView from './components/HouseholdsView';
 import ImportExportView from './components/ImportExportView';
 import PasscodeGate from './components/PasscodeGate';
 import VerifiedCitizenPage from './components/VerifiedCitizenPage';
+import AdminPanelView from './components/AdminPanelView';
 
 const TABS = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -30,6 +32,7 @@ const TABS = [
   { id: 'directory', label: 'Electoral & Ward Roll', icon: Users },
   { id: 'households', label: 'Households', icon: Home },
   { id: 'import', label: 'Import / Export', icon: FileSpreadsheet },
+  { id: 'admin', label: 'Admin Panel', icon: Shield },
 ];
 
 export default function App() {
@@ -43,7 +46,9 @@ export default function App() {
   });
   const unlocked = Boolean(session?.token);
   const isAdmin = session?.role !== 'volunteer';
-  const visibleTabs = isAdmin ? TABS : TABS.filter((t) => t.id !== 'import');
+  const visibleTabs = isAdmin
+    ? TABS
+    : TABS.filter((t) => t.id !== 'import' && t.id !== 'admin');
 
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
@@ -143,17 +148,30 @@ export default function App() {
               {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
             </span>
             {isAdmin && (
-              <button
-                onClick={() => selectTab('import')}
-                className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
-                  activeTab === 'import'
-                    ? 'bg-slate-900 text-[#FFD100] border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-200'
-                }`}
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                CSV
-              </button>
+              <>
+                <button
+                  onClick={() => selectTab('admin')}
+                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                    activeTab === 'admin'
+                      ? 'bg-slate-900 text-[#FFD100] border-slate-900'
+                      : 'bg-amber-50 text-slate-900 border-amber-300'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  Admin
+                </button>
+                <button
+                  onClick={() => selectTab('import')}
+                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                    activeTab === 'import'
+                      ? 'bg-slate-900 text-[#FFD100] border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  CSV
+                </button>
+              </>
             )}
             <button
               onClick={handleLock}
@@ -351,6 +369,8 @@ export default function App() {
         {activeTab === 'import' && isAdmin && (
           <ImportExportView onDataChanged={refreshDashboard} />
         )}
+
+        {activeTab === 'admin' && isAdmin && <AdminPanelView />}
           </>
         )}
       </main>

@@ -24,7 +24,7 @@ def get_db():
 
 def init_db():
     from sqlalchemy import text
-    from models import Household, Resident, ScanLog  # noqa: F401
+    from models import ActivityLog, Household, Resident, ScanLog, Worker  # noqa: F401
     Base.metadata.create_all(bind=engine)
     # Lightweight column migration for existing SQLite DBs
     with engine.connect() as conn:

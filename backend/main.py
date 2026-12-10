@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from database import BASE_DIR, SessionLocal, get_db, init_db
 from face_engine import DEFAULT_COSINE_THRESHOLD, DEFAULT_MIN_CONFIDENCE, face_engine
-from models import Household, Resident, ScanLog
+from models import ActivityLog, Household, Resident, ScanLog, Worker
 from schemas import HouseholdCreate, ResidentCreate, ResidentUpdate
 from seed import seed_sample_data
 from translit import phonetic_key, telugu_to_english
@@ -467,6 +467,13 @@ def update_resident_aadhaar(
 
     db.commit()
     db.refresh(res)
+    _log_activity(
+        db,
+        actor_name="Ward Staff",
+        actor_role="staff",
+        action="AADHAAR_UPDATE",
+        details=f"Updated Aadhaar for {res.full_name} ({res.epic_id or res.id})",
+    )
     return {"resident": serialize_resident(res)}
 
 
@@ -1009,9 +1016,31 @@ def _get_passcode_hashes() -> Dict[str, str]:
     return defaults
 
 
+def _log_activity(
+    db: Session,
+    actor_name: str,
+    actor_role: str,
+    action: str,
+    details: str = "",
+) -> None:
+    try:
+        db.add(
+            ActivityLog(
+                actor_name=actor_name or "System",
+                actor_role=actor_role or "admin",
+                action=action,
+                details=details,
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+
+
 @app.post("/api/auth/verify")
-def verify_passcode(payload: Dict[str, str]):
+def verify_passcode(payload: Dict[str, str], db: Session = Depends(get_db)):
     import hmac
+    from datetime import datetime, timezone
 
     role = str(payload.get("role", "admin")).strip().lower()
     if role not in {"admin", "volunteer"}:
@@ -1020,15 +1049,54 @@ def verify_passcode(payload: Dict[str, str]):
     worker_name = str(payload.get("worker_name", "")).strip()
     if not code:
         raise HTTPException(status_code=400, detail="Passcode is required.")
+
+    code_hash = _hash_passcode(code)
     hashes = _get_passcode_hashes()
-    expected = hashes["admin_hash"] if role == "admin" else hashes["volunteer_hash"]
-    if not hmac.compare_digest(_hash_passcode(code), expected):
-        raise HTTPException(status_code=401, detail=f"Invalid {role} passcode. Please try again.")
-    display_name = "Ward Admin" if role == "admin" else (worker_name or "Ward Volunteer")
+
+    if role == "volunteer":
+        # Check individual registered workers first
+        workers = db.query(Worker).filter(Worker.is_active.is_(True)).all()
+        matched_worker = None
+        for w in workers:
+            if hmac.compare_digest(code_hash, w.passcode_hash):
+                if not worker_name or worker_name.lower() in w.full_name.lower() or worker_name == w.phone:
+                    matched_worker = w
+                    break
+        if matched_worker:
+            matched_worker.last_login_at = datetime.now(timezone.utc)
+            db.commit()
+            _log_activity(
+                db,
+                matched_worker.full_name,
+                "volunteer",
+                "LOGIN",
+                f"Worker logged in (Booth {matched_worker.booth_no})",
+            )
+            return {
+                "authenticated": True,
+                "role": "volunteer",
+                "display_name": matched_worker.full_name,
+                "token": uuid.uuid4().hex,
+            }
+        # Fallback to shared volunteer passcode
+        if not hmac.compare_digest(code_hash, hashes["volunteer_hash"]):
+            raise HTTPException(status_code=401, detail="Invalid volunteer passcode. Please try again.")
+        display = worker_name or "Ward Volunteer"
+        _log_activity(db, display, "volunteer", "LOGIN", "Volunteer logged in (shared passcode)")
+        return {
+            "authenticated": True,
+            "role": "volunteer",
+            "display_name": display,
+            "token": uuid.uuid4().hex,
+        }
+
+    if not hmac.compare_digest(code_hash, hashes["admin_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid admin passcode. Please try again.")
+    _log_activity(db, "Ward Admin", "admin", "LOGIN", "Ward Admin logged in")
     return {
         "authenticated": True,
-        "role": role,
-        "display_name": display_name,
+        "role": "admin",
+        "display_name": "Ward Admin",
         "token": uuid.uuid4().hex,
     }
 
@@ -1051,6 +1119,151 @@ def change_passcode(payload: Dict[str, str]):
         hashes["admin_hash"] = _hash_passcode(new_code)
     PASSCODE_FILE.write_text(json.dumps(hashes), encoding="utf-8")
     return {"updated": True, "target_role": target_role}
+
+
+def _require_admin(x_actor_role: Optional[str]):
+    if (x_actor_role or "").lower() != "admin":
+        raise HTTPException(status_code=403, detail="Ward Admin access required.")
+
+
+@app.get("/api/admin/workers")
+def list_workers(
+    x_actor_role: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    _require_admin(x_actor_role)
+    rows = db.query(Worker).order_by(Worker.id.desc()).all()
+    return {
+        "items": [
+            {
+                "id": w.id,
+                "full_name": w.full_name,
+                "phone": w.phone or "",
+                "booth_no": w.booth_no or "24/2",
+                "is_active": bool(w.is_active),
+                "last_login_at": w.last_login_at.isoformat() if w.last_login_at else None,
+                "created_at": w.created_at.isoformat() if w.created_at else None,
+            }
+            for w in rows
+        ]
+    }
+
+
+@app.post("/api/admin/workers")
+def create_worker(
+    payload: Dict[str, Any],
+    x_actor_role: Optional[str] = Header(None),
+    x_actor_name: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    _require_admin(x_actor_role)
+    name = str(payload.get("full_name", "")).strip()
+    passcode = str(payload.get("passcode", "")).strip()
+    if not name or len(passcode) < 4:
+        raise HTTPException(
+            status_code=400, detail="Worker name and a passcode (min 4 chars) are required."
+        )
+    w = Worker(
+        full_name=name,
+        phone=str(payload.get("phone", "")).strip(),
+        booth_no=str(payload.get("booth_no", "24/2")).strip() or "24/2",
+        passcode_hash=_hash_passcode(passcode),
+        is_active=True,
+    )
+    db.add(w)
+    db.commit()
+    db.refresh(w)
+    _log_activity(
+        db,
+        x_actor_name or "Ward Admin",
+        "admin",
+        "WORKER_ADDED",
+        f"Added volunteer worker: {w.full_name} (Booth {w.booth_no})",
+    )
+    return {
+        "id": w.id,
+        "full_name": w.full_name,
+        "phone": w.phone,
+        "booth_no": w.booth_no,
+        "is_active": bool(w.is_active),
+    }
+
+
+@app.patch("/api/admin/workers/{worker_id}")
+def update_worker(
+    worker_id: int,
+    payload: Dict[str, Any],
+    x_actor_role: Optional[str] = Header(None),
+    x_actor_name: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    _require_admin(x_actor_role)
+    w = db.query(Worker).filter(Worker.id == worker_id).first()
+    if not w:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    if "is_active" in payload:
+        w.is_active = bool(payload["is_active"])
+    if payload.get("passcode"):
+        code = str(payload["passcode"]).strip()
+        if len(code) < 4:
+            raise HTTPException(status_code=400, detail="Passcode must be at least 4 chars.")
+        w.passcode_hash = _hash_passcode(code)
+    db.commit()
+    _log_activity(
+        db,
+        x_actor_name or "Ward Admin",
+        "admin",
+        "WORKER_UPDATED",
+        f"Updated worker {w.full_name} (active={w.is_active})",
+    )
+    return {"updated": True, "id": w.id, "is_active": bool(w.is_active)}
+
+
+@app.delete("/api/admin/workers/{worker_id}")
+def delete_worker(
+    worker_id: int,
+    x_actor_role: Optional[str] = Header(None),
+    x_actor_name: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    _require_admin(x_actor_role)
+    w = db.query(Worker).filter(Worker.id == worker_id).first()
+    if not w:
+        raise HTTPException(status_code=404, detail="Worker not found")
+    wname = w.full_name
+    db.delete(w)
+    db.commit()
+    _log_activity(
+        db,
+        x_actor_name or "Ward Admin",
+        "admin",
+        "WORKER_DELETED",
+        f"Removed volunteer worker: {wname}",
+    )
+    return {"deleted": True}
+
+
+@app.get("/api/admin/logs")
+def list_admin_logs(
+    limit: int = Query(100, ge=1, le=300),
+    x_actor_role: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    _require_admin(x_actor_role)
+    logs = db.query(ActivityLog).order_by(ActivityLog.created_at.desc()).limit(limit).all()
+    return {
+        "items": [
+            {
+                "id": l.id,
+                "actor_name": l.actor_name,
+                "actor_role": l.actor_role,
+                "action": l.action,
+                "details": l.details,
+                "created_at": l.created_at.isoformat() if l.created_at else None,
+            }
+            for l in logs
+        ]
+    }
 
 
 @app.get("/api/supabase/status")
