@@ -104,11 +104,13 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !video.videoWidth) return null;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const maxDim = 640;
+    const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.9);
+    return canvas.toDataURL('image/jpeg', 0.8);
   }
 
   async function handleCaptureAndSearch(isAuto = false) {
@@ -153,20 +155,35 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
     setErrorMsg('');
     setEnrollMsg('');
     setResult(null);
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = String(reader.result || '');
-      setPreviewUrl(b64);
-      setCapturedBase64(b64);
-    };
-    reader.readAsDataURL(file);
-
     setScanning(true);
     setVoterLookupResult(null);
     setVoterLookupError('');
+
     try {
-      const res = await api.faceSearchFile(file, minConfidence);
+      const rawB64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Invalid image file.'));
+        image.src = rawB64;
+      });
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 640, img.naturalHeight || 480));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.naturalWidth || 640) * scale));
+      canvas.height = Math.max(1, Math.round((img.naturalHeight || 480) * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const b64 = canvas.toDataURL('image/jpeg', 0.8);
+
+      setPreviewUrl(b64);
+      setCapturedBase64(b64);
+
+      const res = await api.faceSearchBase64(b64, 'upload', minConfidence);
       setResult(res);
       onDataChanged?.();
       if (res.matches?.length > 0 && onVerified) {

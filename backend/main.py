@@ -446,6 +446,7 @@ async def enroll_face(
     meta = save_resident_photo_and_embedding(res, image_bytes, require_face=True)
     db.commit()
     db.refresh(res)
+    face_engine.invalidate_cache()
 
     return {
         "resident": serialize_resident(res),
@@ -520,8 +521,8 @@ async def face_search(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image: {exc}")
 
-    probes, faces_meta = face_engine.detect_and_extract_probes(bgr)
-    if not probes:
+    emb_fast, faces_meta = face_engine.detect_and_extract(bgr)
+    if emb_fast is None:
         log = ScanLog(
             matched_resident_id=None,
             confidence=0.0,
@@ -542,14 +543,26 @@ async def face_search(
         .filter(Resident.face_enrolled.is_(True), Resident.face_embedding != "")
         .all()
     )
+    candidates = [(rid, emb) for rid, emb in enrolled]
 
     matches = face_engine.find_matches_multi(
-        probes,
-        [(rid, emb) for rid, emb in enrolled],
+        [emb_fast],
+        candidates,
         threshold=threshold,
         min_confidence=min_confidence,
         top_k=5,
     )
+
+    if not matches:
+        probes, _ = face_engine.detect_and_extract_probes(bgr)
+        if len(probes) > 1:
+            matches = face_engine.find_matches_multi(
+                probes,
+                candidates,
+                threshold=threshold,
+                min_confidence=min_confidence,
+                top_k=5,
+            )
 
     enriched_matches = []
     if matches:

@@ -44,6 +44,14 @@ class FaceEngine:
     def __init__(self) -> None:
         self._detector = None
         self._recognizer = None
+        self._cache_ids: Optional[List[int]] = None
+        self._cache_mat: Optional[np.ndarray] = None
+        self._cache_count: int = -1
+
+    def invalidate_cache(self) -> None:
+        self._cache_ids = None
+        self._cache_mat = None
+        self._cache_count = -1
 
     def _load(self) -> None:
         if self._detector is not None and self._recognizer is not None:
@@ -235,36 +243,49 @@ class FaceEngine:
             return []
         q_mat = np.stack(q_vecs, axis=0)  # (P, 128)
 
-        all_scores: List[Tuple[float, int]] = []
-        for resident_id, emb_json in candidates:
-            if not emb_json:
-                continue
-            try:
-                emb = np.asarray(json.loads(emb_json), dtype=np.float32)
-            except Exception:
-                continue
-            en = np.linalg.norm(emb)
-            if en == 0:
-                continue
-            sim = float((q_mat @ (emb / en)).max())
-            all_scores.append((sim, resident_id))
+        if (
+            self._cache_mat is None
+            or self._cache_ids is None
+            or self._cache_count != len(candidates)
+        ):
+            ids: List[int] = []
+            vecs: List[np.ndarray] = []
+            for resident_id, emb_json in candidates:
+                if not emb_json:
+                    continue
+                try:
+                    emb = np.asarray(json.loads(emb_json), dtype=np.float32)
+                except Exception:
+                    continue
+                en = np.linalg.norm(emb)
+                if en == 0:
+                    continue
+                ids.append(resident_id)
+                vecs.append(emb / en)
+            if not vecs:
+                return []
+            self._cache_ids = ids
+            self._cache_mat = np.stack(vecs, axis=0)
+            self._cache_count = len(candidates)
 
-        all_scores.sort(key=lambda x: x[0], reverse=True)
-        if not all_scores:
+        sims = (q_mat @ self._cache_mat.T).max(axis=0)
+        order = np.argsort(-sims)
+        if len(order) == 0:
             return []
 
-        top1_sim = all_scores[0][0]
-        top2_sim = all_scores[1][0] if len(all_scores) > 1 else 0.0
+        top1_sim = float(sims[order[0]])
+        top2_sim = float(sims[order[1]]) if len(order) > 1 else 0.0
         if top1_sim < 0.65 and (top1_sim - top2_sim) < 0.04:
             return []
 
         scored: List[Dict[str, Any]] = []
-        for sim, resident_id in all_scores[:top_k]:
+        for idx in order[:top_k]:
+            sim = float(sims[idx])
             conf = self.similarity_to_confidence_pct(sim)
             if sim >= threshold and conf >= min_confidence:
                 scored.append(
                     {
-                        "resident_id": resident_id,
+                        "resident_id": self._cache_ids[idx],
                         "similarity": round(sim, 4),
                         "confidence": conf,
                     }
