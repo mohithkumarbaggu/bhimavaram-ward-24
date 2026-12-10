@@ -104,7 +104,7 @@ const SFACE_REF_PTS = [
   [70.7299, 92.2041],
 ];
 
-function alignCrop112BgrTensor(imgData, imgW, imgH, landmarks) {
+function alignCrop112RgbTensor(imgData, imgW, imgH, landmarks) {
   const { a, b, tx, ty } = estimateSimilarity2D(landmarks, SFACE_REF_PTS);
   const det = a * a + b * b;
   const invA = a / det;
@@ -145,10 +145,10 @@ function alignCrop112BgrTensor(imgData, imgW, imgH, landmarks) {
       }
 
       const p = y * size + x;
-      // OpenCV SFace expects BGR channel order
-      tensorData[p] = bl;
+      // OpenCV SFace ONNX expects RGB 0..255 channel order
+      tensorData[p] = r;
       tensorData[plane + p] = g;
-      tensorData[2 * plane + p] = r;
+      tensorData[2 * plane + p] = bl;
     }
   }
   return new ort.Tensor('float32', tensorData, [1, 3, size, size]);
@@ -226,7 +226,7 @@ export async function extractFaceEmbeddingFromBase64(dataUrl) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const score = Math.sqrt(clamp01(clsData[idx]) * clamp01(objData[idx]));
-        if (score >= 0.6) {
+        if (score >= 0.45) {
           const bOff = idx * 4;
           const cx = (c + bboxData[bOff]) * stride;
           const cy = (r + bboxData[bOff + 1]) * stride;
@@ -263,7 +263,7 @@ export async function extractFaceEmbeddingFromBase64(dataUrl) {
     if (f.w * f.h > best.w * best.h) best = f;
   }
 
-  const sfaceTensor = alignCrop112BgrTensor(workImgData, workW, workH, best.landmarks);
+  const sfaceTensor = alignCrop112RgbTensor(workImgData, workW, workH, best.landmarks);
   const sface = await getSfaceSession();
   const sfaceInputName = sface.inputNames[0];
   const sfaceOut = await sface.run({ [sfaceInputName]: sfaceTensor });

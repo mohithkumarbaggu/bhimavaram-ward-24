@@ -703,15 +703,10 @@ export default async function handler(req, res) {
 
       let matches = [];
       if (scores.length > 0) {
-        const top1 = scores[0].sim;
-        const top2 = scores.length > 1 ? scores[1].sim : 0;
-        const marginOk = !(top1 < 0.65 && top1 - top2 < 0.04);
-        if (marginOk) {
-          for (const s of scores.slice(0, 5)) {
-            const conf = similarityToConfidencePct(s.sim);
-            if (s.sim >= threshold && conf >= minConfidence) {
-              matches.push({ resident_id: s.id, similarity: Math.round(s.sim * 10000) / 10000, confidence: conf });
-            }
+        for (const s of scores.slice(0, 5)) {
+          const conf = similarityToConfidencePct(s.sim);
+          if (s.sim >= threshold && conf >= minConfidence) {
+            matches.push({ resident_id: s.id, similarity: Math.round(s.sim * 10000) / 10000, confidence: conf });
           }
         }
       }
