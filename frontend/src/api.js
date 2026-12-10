@@ -87,14 +87,12 @@ export const api = {
     });
   },
 
-  enrollFaceBase64: (residentId, imageBase64) => {
-    const fd = new FormData();
-    fd.append('image_base64', imageBase64);
-    return request(`/api/residents/${residentId}/enroll-face`, {
+  enrollFaceBase64: (residentId, imageBase64) =>
+    request(`/api/residents/${residentId}/enroll-face`, {
       method: 'POST',
-      body: fd,
-    });
-  },
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: imageBase64 }),
+    }),
 
   saveAadhaar: (residentId, payload) =>
     request(`/api/residents/${residentId}/aadhaar`, {

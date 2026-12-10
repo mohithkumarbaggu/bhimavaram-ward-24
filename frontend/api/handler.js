@@ -508,11 +508,15 @@ export default async function handler(req, res) {
       const voterKey = String(existing.epic_id || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
       const remotePath = `voters/${voterKey}/face_retake.jpg`;
 
-      await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+      const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
         method: 'POST',
         headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
         body: buf,
       });
+      if (!uploadRes.ok) {
+        const errTxt = await uploadRes.text();
+        return res.status(502).json({ detail: `Photo upload failed: ${errTxt}` });
+      }
       const photoUrl = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
       await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
         method: 'PATCH',

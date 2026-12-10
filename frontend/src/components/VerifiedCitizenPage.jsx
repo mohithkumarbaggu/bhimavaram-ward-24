@@ -173,13 +173,23 @@ export default function VerifiedCitizenPage({
     if (camOpen) startCam(next);
   }
 
-  async function captureAndUpdateFace() {
-    if (!videoRef.current) return;
+  function compressCanvasToJpeg(source, maxDim = 900, quality = 0.82) {
+    const w = source.videoWidth || source.naturalWidth || source.width || 640;
+    const h = source.videoHeight || source.naturalHeight || source.height || 480;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
     const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    canvas.getContext('2d').drawImage(videoRef.current, 0, 0);
-    const b64 = canvas.toDataURL('image/jpeg', 0.92);
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+
+  async function captureAndUpdateFace() {
+    if (!videoRef.current || !videoRef.current.videoWidth) {
+      setRetakeErr('Camera is still loading. Please wait a second and try again.');
+      return;
+    }
+    const b64 = compressCanvasToJpeg(videoRef.current, 900, 0.82);
     stopCam();
     setRetakeBusy(true);
     setRetakeErr('');
@@ -189,7 +199,7 @@ export default function VerifiedCitizenPage({
       setRetakeMsg('Face photo updated successfully for future scans!');
       if (res.resident) onResidentUpdated?.(res.resident);
     } catch (err) {
-      setRetakeErr(err.message);
+      setRetakeErr(err.message || 'Failed to update face photo.');
     } finally {
       setRetakeBusy(false);
     }
@@ -200,19 +210,28 @@ export default function VerifiedCitizenPage({
     setRetakeBusy(true);
     setRetakeErr('');
     setRetakeMsg('');
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const res = await api.enrollFaceBase64(resident.id, String(reader.result || ''));
-        setRetakeMsg('Face photo updated successfully!');
-        if (res.resident) onResidentUpdated?.(res.resident);
-      } catch (err) {
-        setRetakeErr(err.message);
-      } finally {
-        setRetakeBusy(false);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read selected file.'));
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Invalid image file.'));
+        image.src = dataUrl;
+      });
+      const b64 = compressCanvasToJpeg(img, 900, 0.82);
+      const res = await api.enrollFaceBase64(resident.id, b64);
+      setRetakeMsg('Face photo updated successfully!');
+      if (res.resident) onResidentUpdated?.(res.resident);
+    } catch (err) {
+      setRetakeErr(err.message || 'Failed to update face photo.');
+    } finally {
+      setRetakeBusy(false);
+    }
   }
 
   const todayStr = new Date()

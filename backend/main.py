@@ -416,6 +416,7 @@ def delete_resident(resident_id: int, db: Session = Depends(get_db)):
 @app.post("/api/residents/{resident_id}/enroll-face")
 async def enroll_face(
     resident_id: int,
+    request: Request,
     file: Optional[UploadFile] = File(None),
     image_base64: Optional[str] = Form(None),
     db: Session = Depends(get_db),
@@ -430,6 +431,14 @@ async def enroll_face(
     elif image_base64:
         raw_b64 = image_base64.split(",", 1)[-1]
         image_bytes = base64.b64decode(raw_b64)
+    elif "application/json" in (request.headers.get("content-type") or ""):
+        try:
+            j = await request.json()
+            if j.get("image_base64"):
+                raw_b64 = str(j["image_base64"]).split(",", 1)[-1]
+                image_bytes = base64.b64decode(raw_b64)
+        except Exception:
+            pass
 
     if not image_bytes:
         raise HTTPException(status_code=400, detail="No image provided")
