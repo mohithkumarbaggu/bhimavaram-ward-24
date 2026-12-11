@@ -71,6 +71,8 @@ export default function VerifiedCitizenPage({
       epic_id: resident.epic_id || '',
       booth_no: resident.booth_no || '',
       serial_no: resident.serial_no || '',
+      caste: resident.caste || '',
+      note: resident.note || '',
     });
     setAadhaarNumber(resident.aadhaar_number || '');
     setFrontPreview(resident.aadhaar_front_url ? assetUrl(resident.aadhaar_front_url) : '');
@@ -110,6 +112,8 @@ export default function VerifiedCitizenPage({
           }
         : {
             phone: editForm.phone,
+            caste: editForm.caste,
+            note: editForm.note,
           };
 
       if (digits !== (resident.aadhaar_number || '')) {
@@ -530,6 +534,8 @@ export default function VerifiedCitizenPage({
                   value={`${resident.household.ration_card_type || 'Card'} · ${resident.household.ration_card_no}`}
                 />
               )}
+              <DetailRow label="కులం / Caste" value={resident.caste || '—'} />
+              <DetailRow label="గమనిక / Voter Note" value={resident.note || '—'} />
               {resident.welfare_schemes?.length > 0 && (
                 <DetailRow
                   label="సంక్షేమ పథకాలు / Welfare Schemes"
@@ -796,6 +802,42 @@ export default function VerifiedCitizenPage({
                   </div>
                 </>
               )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Caste / కులం</label>
+                <input
+                  list="ward24-caste-options"
+                  value={editForm.caste}
+                  onChange={(e) => setEditForm({ ...editForm, caste: e.target.value })}
+                  placeholder="e.g. Kapu, BC-B, SC, OC..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+                <datalist id="ward24-caste-options">
+                  <option value="OC" />
+                  <option value="BC-A" />
+                  <option value="BC-B" />
+                  <option value="BC-C" />
+                  <option value="BC-D" />
+                  <option value="BC-E" />
+                  <option value="SC" />
+                  <option value="ST" />
+                  <option value="Kapu" />
+                  <option value="Kamma" />
+                  <option value="Reddy" />
+                  <option value="Raju" />
+                  <option value="Settibalija" />
+                  <option value="Yadava" />
+                </datalist>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Voter Note / గమనిక</label>
+                <textarea
+                  rows={2}
+                  value={editForm.note}
+                  onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+                  placeholder="Add voter note, feedback, or follow-up details..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
               <div className="sm:col-span-2">
                 <AadhaarUploadFields
                   epicOrId={resident.epic_id || `#${resident.id}`}

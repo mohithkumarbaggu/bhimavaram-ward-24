@@ -25,6 +25,8 @@ const EMPTY_FORM = {
   booth_no: '',
   serial_no: '',
   occupation: '',
+  caste: '',
+  note: '',
   door_no: '',
   street_name: '',
   ward_no: '24',
@@ -142,6 +144,8 @@ export default function DirectoryView({
       booth_no: r.booth_no || '',
       serial_no: r.serial_no || '',
       occupation: r.occupation || '',
+      caste: r.caste || '',
+      note: r.note || '',
       door_no: r.door_no || '',
       street_name: r.street_name || '',
       ward_no: r.ward_no || '24',
@@ -183,6 +187,8 @@ export default function DirectoryView({
         : {
             phone: form.phone,
             aadhaar_number: digits,
+            caste: form.caste,
+            note: form.note,
           };
       if (editingId) {
         if (digits !== (editingResident?.aadhaar_number || '')) {
@@ -670,6 +676,42 @@ export default function DirectoryView({
                   </div>
                 </>
               )}
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Caste / కులం</label>
+                <input
+                  list="ward24-dir-caste-options"
+                  value={form.caste}
+                  onChange={(e) => setForm({ ...form, caste: e.target.value })}
+                  placeholder="e.g. Kapu, BC-B, SC, OC..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+                <datalist id="ward24-dir-caste-options">
+                  <option value="OC" />
+                  <option value="BC-A" />
+                  <option value="BC-B" />
+                  <option value="BC-C" />
+                  <option value="BC-D" />
+                  <option value="BC-E" />
+                  <option value="SC" />
+                  <option value="ST" />
+                  <option value="Kapu" />
+                  <option value="Kamma" />
+                  <option value="Reddy" />
+                  <option value="Raju" />
+                  <option value="Settibalija" />
+                  <option value="Yadava" />
+                </datalist>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-slate-600 mb-1">Voter Note / గమనిక</label>
+                <textarea
+                  rows={2}
+                  value={form.note}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
+                  placeholder="Add voter note, feedback, or follow-up details..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                />
+              </div>
               {editingId && editingResident ? (
                 <div className="sm:col-span-2">
                   <AadhaarUploadFields

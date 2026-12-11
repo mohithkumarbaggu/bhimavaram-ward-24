@@ -88,6 +88,8 @@ def serialize_resident(r: Resident, include_household: bool = True) -> Dict[str,
         "serial_no": r.serial_no or "",
         "polling_station": r.polling_station or "",
         "occupation": r.occupation or "",
+        "caste": getattr(r, "caste", "") or "",
+        "note": getattr(r, "note", "") or "",
         "welfare_schemes": parse_json_list(r.welfare_schemes),
         "door_no": r.door_no or "",
         "street_name": r.street_name or "",
@@ -380,7 +382,7 @@ def update_resident(
         update_data = {
             k: v
             for k, v in update_data.items()
-            if k in {"phone", "aadhaar_number", "aadhaar_last4"}
+            if k in {"phone", "aadhaar_number", "aadhaar_last4", "caste", "note"}
         }
     for key, val in update_data.items():
         if key == "welfare_schemes" and val is not None:

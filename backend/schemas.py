@@ -34,6 +34,8 @@ class ResidentBase(BaseModel):
     serial_no: str = ""
     polling_station: str = ""
     occupation: str = ""
+    caste: str = ""
+    note: str = ""
     welfare_schemes: List[str] = Field(default_factory=list)
     door_no: str = ""
     street_name: str = ""
@@ -61,6 +63,8 @@ class ResidentUpdate(BaseModel):
     serial_no: Optional[str] = None
     polling_station: Optional[str] = None
     occupation: Optional[str] = None
+    caste: Optional[str] = None
+    note: Optional[str] = None
     welfare_schemes: Optional[List[str]] = None
     door_no: Optional[str] = None
     street_name: Optional[str] = None

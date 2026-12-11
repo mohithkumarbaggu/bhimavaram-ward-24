@@ -64,6 +64,8 @@ class Resident(Base):
 
     # Address & Welfare
     occupation = Column(String(128), default="")
+    caste = Column(String(120), default="")
+    note = Column(Text, default="")
     welfare_schemes = Column(Text, default="[]")
     door_no = Column(String(64), index=True, default="")
     street_name = Column(String(200), index=True, default="")

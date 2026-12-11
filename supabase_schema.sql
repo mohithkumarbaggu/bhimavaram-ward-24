@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS public.residents (
     serial_no TEXT DEFAULT '',
     polling_station TEXT DEFAULT '',
     occupation TEXT DEFAULT '',
+    caste TEXT DEFAULT '',
+    note TEXT DEFAULT '',
     welfare_schemes JSONB DEFAULT '[]'::jsonb,
     door_no TEXT DEFAULT '',
     street_name TEXT DEFAULT '',

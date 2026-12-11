@@ -118,9 +118,21 @@ function phoneticKey(text) {
 }
 
 function formatResident(r) {
+  const rawSchemes = Array.isArray(r.welfare_schemes) ? r.welfare_schemes : [];
+  let metaCaste = '';
+  let metaNote = '';
+  const cleanSchemes = [];
+  for (const item of rawSchemes) {
+    const s = String(item || '');
+    if (s.startsWith('__caste:')) metaCaste = s.slice(8);
+    else if (s.startsWith('__note:')) metaNote = s.slice(7);
+    else cleanSchemes.push(item);
+  }
   return {
     ...r,
-    welfare_schemes: Array.isArray(r.welfare_schemes) ? r.welfare_schemes : [],
+    caste: r.caste || metaCaste || '',
+    note: r.note || metaNote || '',
+    welfare_schemes: cleanSchemes,
     photo_url:
       r.photo_url ||
       (r.photo_path
@@ -509,7 +521,7 @@ export default async function handler(req, res) {
       const body = req.body || {};
       const isVolunteer = actorRole === 'volunteer';
       const allowed = isVolunteer
-        ? ['phone', 'aadhaar_number']
+        ? ['phone', 'aadhaar_number', 'caste', 'note']
         : [
             'full_name',
             'telugu_name',
@@ -519,6 +531,8 @@ export default async function handler(req, res) {
             'gender',
             'phone',
             'aadhaar_number',
+            'caste',
+            'note',
             'epic_id',
             'booth_no',
             'serial_no',
@@ -576,14 +590,54 @@ export default async function handler(req, res) {
         await Promise.all(uploads);
       }
 
-      const [patchRes] = await Promise.all([
-        Object.keys(patch).length > 0
-          ? sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+      async function applyResidentPatch() {
+        if (Object.keys(patch).length === 0) {
+          return sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+        }
+        try {
+          return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify(patch),
+          });
+        } catch (err) {
+          const msg = String(err?.message || '').toLowerCase();
+          if (
+            (patch.caste !== undefined || patch.note !== undefined) &&
+            (msg.includes('caste') || msg.includes('note') || msg.includes('schema cache'))
+          ) {
+            const fallbackPatch = { ...patch };
+            const newCaste = fallbackPatch.caste;
+            const newNote = fallbackPatch.note;
+            delete fallbackPatch.caste;
+            delete fallbackPatch.note;
+
+            const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=welfare_schemes&limit=1`);
+            const existingRaw = Array.isArray(ex?.[0]?.welfare_schemes) ? ex[0].welfare_schemes : [];
+            const prevFormatted = formatResident({ welfare_schemes: existingRaw });
+            const baseSchemes = Array.isArray(fallbackPatch.welfare_schemes)
+              ? fallbackPatch.welfare_schemes.filter((s) => !String(s).startsWith('__caste:') && !String(s).startsWith('__note:'))
+              : prevFormatted.welfare_schemes;
+
+            const finalCaste = newCaste !== undefined ? String(newCaste).trim() : prevFormatted.caste;
+            const finalNote = newNote !== undefined ? String(newNote).trim() : prevFormatted.note;
+            const packed = [...baseSchemes];
+            if (finalCaste) packed.push(`__caste:${finalCaste}`);
+            if (finalNote) packed.push(`__note:${finalNote}`);
+            fallbackPatch.welfare_schemes = packed;
+
+            return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
               method: 'PATCH',
               headers: { Prefer: 'return=representation' },
-              body: JSON.stringify(patch),
-            })
-          : sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`),
+              body: JSON.stringify(fallbackPatch),
+            });
+          }
+          throw err;
+        }
+      }
+
+      const [patchRes] = await Promise.all([
+        applyResidentPatch(),
         logActivity(actorName, actorRole || 'staff', 'RESIDENT_EDITED', `Edited resident #${rid}`),
       ]);
       const r = patchRes?.data?.[0];
