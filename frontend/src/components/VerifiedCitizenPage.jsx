@@ -111,20 +111,15 @@ export default function VerifiedCitizenPage({
         : {
             phone: editForm.phone,
           };
-      let updated = await api.updateResident(resident.id, payload);
 
-      const aadhaarChanged =
-        digits !== (resident.aadhaar_number || '') || Boolean(frontBase64) || Boolean(backBase64);
-      if (aadhaarChanged) {
-        const aadhaarRes = await api.saveAadhaar(resident.id, {
-          aadhaar_number: digits,
-          front_base64: frontBase64 || undefined,
-          back_base64: backBase64 || undefined,
-        });
-        if (aadhaarRes?.resident) {
-          updated = { ...updated, ...aadhaarRes.resident };
-        }
+      if (digits !== (resident.aadhaar_number || '')) {
+        payload.aadhaar_number = digits;
       }
+      if (frontBase64) payload.front_base64 = frontBase64;
+      if (backBase64) payload.back_base64 = backBase64;
+      if (resident.epic_id && !payload.epic_id) payload.epic_id = resident.epic_id;
+
+      const updated = await api.updateResident(resident.id, payload);
 
       onResidentUpdated?.(updated);
       setEditing(false);

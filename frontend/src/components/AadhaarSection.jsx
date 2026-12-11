@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, Loader2, Upload } from 'lucide-react';
 import { api, assetUrl } from '../api';
 
-export function fileToBase64(file, maxDim = 1100, quality = 0.82) {
+export function fileToBase64(file, maxDim = 800, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

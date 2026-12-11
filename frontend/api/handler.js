@@ -442,6 +442,7 @@ export default async function handler(req, res) {
       if (!existing) return res.status(404).json({ detail: 'Resident not found' });
       const voterKey = String(existing.epic_id || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
 
+      const uploads = [];
       for (const [field, col] of [
         ['front_base64', 'aadhaar_front_url'],
         ['back_base64', 'aadhaar_back_url'],
@@ -451,29 +452,38 @@ export default async function handler(req, res) {
           const buf = Buffer.from(b64, 'base64');
           const side = field.split('_')[0];
           const remotePath = `voters/${voterKey}/aadhaar_${side}.jpg`;
-          const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
-            method: 'POST',
-            headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
-            body: buf,
-          });
-          if (!uploadRes.ok) {
-            const errTxt = await uploadRes.text();
-            return res.status(502).json({ detail: `Aadhaar ${side} upload failed: ${errTxt}` });
-          }
-          patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+          uploads.push(
+            fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+              method: 'POST',
+              headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+              body: buf,
+            }).then(async (uploadRes) => {
+              if (!uploadRes.ok) {
+                const errTxt = await uploadRes.text();
+                throw new Error(`Aadhaar ${side} upload failed: ${errTxt}`);
+              }
+              patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+            })
+          );
         }
       }
+      if (uploads.length > 0) await Promise.all(uploads);
 
+      let updatedRow = null;
       if (Object.keys(patch).length > 0) {
-        await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+        const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
           method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
           body: JSON.stringify(patch),
         });
+        updatedRow = data && data[0];
       }
-      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
-      const r = data && data[0];
-      if (!r) return res.status(404).json({ detail: 'Resident not found' });
-      return res.status(200).json({ resident: formatResident(r) });
+      if (!updatedRow) {
+        const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
+        updatedRow = data && data[0];
+      }
+      if (!updatedRow) return res.status(404).json({ detail: 'Resident not found' });
+      return res.status(200).json({ resident: formatResident(updatedRow) });
     }
 
     // 7. Single Resident Detail & Update
@@ -530,13 +540,53 @@ export default async function handler(req, res) {
       if (patch.epic_id) patch.epic_id = String(patch.epic_id).trim().toUpperCase();
       if (patch.full_name) patch.search_key = phoneticKey(String(patch.full_name));
 
-      await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
-        method: 'PATCH',
-        body: JSON.stringify(patch),
-      });
-      await logActivity(actorName, actorRole || 'staff', 'RESIDENT_EDITED', `Edited resident #${rid}`);
-      const { data } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
-      const r = data && data[0];
+      // Support combined Aadhaar Front/Back photo upload inside PUT in parallel
+      if (body.front_base64 || body.back_base64) {
+        let epicForKey = patch.epic_id || body.epic_id;
+        if (!epicForKey) {
+          const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=epic_id&limit=1`);
+          epicForKey = ex?.[0]?.epic_id;
+        }
+        const voterKey = String(epicForKey || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
+        const uploads = [];
+        for (const [field, col] of [
+          ['front_base64', 'aadhaar_front_url'],
+          ['back_base64', 'aadhaar_back_url'],
+        ]) {
+          if (body[field]) {
+            const b64 = String(body[field]).split(',').pop();
+            const buf = Buffer.from(b64, 'base64');
+            const side = field.split('_')[0];
+            const remotePath = `voters/${voterKey}/aadhaar_${side}.jpg`;
+            uploads.push(
+              fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+                method: 'POST',
+                headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+                body: buf,
+              }).then(async (uploadRes) => {
+                if (!uploadRes.ok) {
+                  const errTxt = await uploadRes.text();
+                  throw new Error(`Aadhaar ${side} upload failed: ${errTxt}`);
+                }
+                patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+              })
+            );
+          }
+        }
+        await Promise.all(uploads);
+      }
+
+      const [patchRes] = await Promise.all([
+        Object.keys(patch).length > 0
+          ? sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+              method: 'PATCH',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify(patch),
+            })
+          : sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`),
+        logActivity(actorName, actorRole || 'staff', 'RESIDENT_EDITED', `Edited resident #${rid}`),
+      ]);
+      const r = patchRes?.data?.[0];
       if (!r) return res.status(404).json({ detail: 'Resident not found' });
       return res.status(200).json(formatResident(r));
     }

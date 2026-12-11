@@ -185,20 +185,22 @@ export default function DirectoryView({
             aadhaar_number: digits,
           };
       if (editingId) {
-        await api.updateResident(editingId, payload);
-        const aadhaarChanged =
-          digits !== (editingResident?.aadhaar_number || '') ||
-          Boolean(frontBase64) ||
-          Boolean(backBase64);
-        if (aadhaarChanged) {
-          await api.saveAadhaar(editingId, {
-            aadhaar_number: digits,
-            front_base64: frontBase64 || undefined,
-            back_base64: backBase64 || undefined,
-          });
+        if (digits !== (editingResident?.aadhaar_number || '')) {
+          payload.aadhaar_number = digits;
         }
+        if (frontBase64) payload.front_base64 = frontBase64;
+        if (backBase64) payload.back_base64 = backBase64;
+        if (editingResident?.epic_id && !payload.epic_id) payload.epic_id = editingResident.epic_id;
+
+        const updated = await api.updateResident(editingId, payload);
+        setResidents((prev) =>
+          prev.map((row) => (row.id === editingId ? { ...row, ...updated } : row))
+        );
         setSaveSuccessMsg('Updated successfully!');
         setTimeout(() => setSaveSuccessMsg(''), 5000);
+        setShowForm(false);
+        onDataChanged?.();
+        return;
       } else if (isAdmin) {
         await api.createResident(payload);
         setSaveSuccessMsg('Resident added successfully!');
