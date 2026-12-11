@@ -43,6 +43,8 @@ export default function VerifiedCitizenPage({
   const [backPreview, setBackPreview] = useState('');
   const [frontBase64, setFrontBase64] = useState('');
   const [backBase64, setBackBase64] = useState('');
+  const [tdpCardPreview, setTdpCardPreview] = useState('');
+  const [tdpCardBase64, setTdpCardBase64] = useState('');
 
   // Face Retake State
   const videoRef = useRef(null);
@@ -73,12 +75,15 @@ export default function VerifiedCitizenPage({
       serial_no: resident.serial_no || '',
       caste: resident.caste || '',
       note: resident.note || '',
+      tdp_member_id: resident.tdp_member_id || '',
     });
     setAadhaarNumber(resident.aadhaar_number || '');
     setFrontPreview(resident.aadhaar_front_url ? assetUrl(resident.aadhaar_front_url) : '');
     setBackPreview(resident.aadhaar_back_url ? assetUrl(resident.aadhaar_back_url) : '');
     setFrontBase64('');
     setBackBase64('');
+    setTdpCardPreview(resident.tdp_card_url ? assetUrl(resident.tdp_card_url) : '');
+    setTdpCardBase64('');
     setEditing(true);
   }
 
@@ -88,6 +93,9 @@ export default function VerifiedCitizenPage({
     if (side === 'front') {
       setFrontBase64(b64);
       setFrontPreview(b64);
+    } else if (side === 'tdp') {
+      setTdpCardBase64(b64);
+      setTdpCardPreview(b64);
     } else {
       setBackBase64(b64);
       setBackPreview(b64);
@@ -114,6 +122,7 @@ export default function VerifiedCitizenPage({
             phone: editForm.phone,
             caste: editForm.caste,
             note: editForm.note,
+            tdp_member_id: editForm.tdp_member_id,
           };
 
       if (digits !== (resident.aadhaar_number || '')) {
@@ -121,6 +130,7 @@ export default function VerifiedCitizenPage({
       }
       if (frontBase64) payload.front_base64 = frontBase64;
       if (backBase64) payload.back_base64 = backBase64;
+      if (tdpCardBase64) payload.tdp_card_base64 = tdpCardBase64;
       if (resident.epic_id && !payload.epic_id) payload.epic_id = resident.epic_id;
 
       const updated = await api.updateResident(resident.id, payload);
@@ -536,6 +546,27 @@ export default function VerifiedCitizenPage({
               )}
               <DetailRow label="కులం / Caste" value={resident.caste || '—'} />
               <DetailRow label="గమనిక / Voter Note" value={resident.note || '—'} />
+              <DetailRow
+                label="టీడీపీ సభ్యత్వ కార్డు / TDP Membership ID"
+                value={resident.tdp_member_id || '—'}
+                mono
+              />
+              {resident.tdp_card_url && (
+                <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
+                  <div className="sm:col-span-5 text-slate-500 font-semibold">
+                    టీడీపీ కార్డు ఫోటో / TDP Membership Card
+                  </div>
+                  <div className="sm:col-span-7">
+                    <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="inline-block">
+                      <img
+                        src={assetUrl(resident.tdp_card_url)}
+                        alt="TDP Membership Card"
+                        className="w-44 h-28 object-cover rounded-lg border-2 border-[#FFD100]"
+                      />
+                    </a>
+                  </div>
+                </div>
+              )}
               {resident.welfare_schemes?.length > 0 && (
                 <DetailRow
                   label="సంక్షేమ పథకాలు / Welfare Schemes"
@@ -837,6 +868,52 @@ export default function VerifiedCitizenPage({
                   placeholder="Add voter note, feedback, or follow-up details..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
+              </div>
+              <div className="sm:col-span-2 p-4 rounded-xl bg-amber-50/70 border border-[#FFD100] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900">
+                    TDP Membership Card / టీడీపీ సభ్యత్వ కార్డు
+                  </h4>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      TDP Membership ID
+                    </label>
+                    <input
+                      value={editForm.tdp_member_id}
+                      onChange={(e) => setEditForm({ ...editForm, tdp_member_id: e.target.value })}
+                      placeholder="e.g. TDP-W24-00123"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono"
+                    />
+                  </div>
+                  <div className="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                      <span>TDP Card Photo</span>
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111827] text-[#FFD100] text-[11px] font-bold cursor-pointer">
+                        <Upload className="w-3 h-3" />
+                        {tdpCardPreview ? 'Change' : 'Upload'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleAadhaarFile('tdp', e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    {tdpCardPreview ? (
+                      <img
+                        src={tdpCardPreview}
+                        alt="TDP Card"
+                        className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                      />
+                    ) : (
+                      <div className="w-full h-16 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-[11px] text-slate-400">
+                        No TDP card photo
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <AadhaarUploadFields

@@ -66,6 +66,8 @@ class Resident(Base):
     occupation = Column(String(128), default="")
     caste = Column(String(120), default="")
     note = Column(Text, default="")
+    tdp_member_id = Column(String(64), default="")
+    tdp_card_url = Column(String(500), default="")
     welfare_schemes = Column(Text, default="[]")
     door_no = Column(String(64), index=True, default="")
     street_name = Column(String(200), index=True, default="")

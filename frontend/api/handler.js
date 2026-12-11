@@ -121,17 +121,23 @@ function formatResident(r) {
   const rawSchemes = Array.isArray(r.welfare_schemes) ? r.welfare_schemes : [];
   let metaCaste = '';
   let metaNote = '';
+  let metaTdpId = '';
+  let metaTdpCard = '';
   const cleanSchemes = [];
   for (const item of rawSchemes) {
     const s = String(item || '');
     if (s.startsWith('__caste:')) metaCaste = s.slice(8);
     else if (s.startsWith('__note:')) metaNote = s.slice(7);
+    else if (s.startsWith('__tdp_id:')) metaTdpId = s.slice(9);
+    else if (s.startsWith('__tdp_card:')) metaTdpCard = s.slice(11);
     else cleanSchemes.push(item);
   }
   return {
     ...r,
     caste: r.caste || metaCaste || '',
     note: r.note || metaNote || '',
+    tdp_member_id: r.tdp_member_id || metaTdpId || '',
+    tdp_card_url: r.tdp_card_url || metaTdpCard || '',
     welfare_schemes: cleanSchemes,
     photo_url:
       r.photo_url ||
@@ -521,7 +527,7 @@ export default async function handler(req, res) {
       const body = req.body || {};
       const isVolunteer = actorRole === 'volunteer';
       const allowed = isVolunteer
-        ? ['phone', 'aadhaar_number', 'caste', 'note']
+        ? ['phone', 'aadhaar_number', 'caste', 'note', 'tdp_member_id']
         : [
             'full_name',
             'telugu_name',
@@ -533,6 +539,7 @@ export default async function handler(req, res) {
             'aadhaar_number',
             'caste',
             'note',
+            'tdp_member_id',
             'epic_id',
             'booth_no',
             'serial_no',
@@ -554,8 +561,8 @@ export default async function handler(req, res) {
       if (patch.epic_id) patch.epic_id = String(patch.epic_id).trim().toUpperCase();
       if (patch.full_name) patch.search_key = phoneticKey(String(patch.full_name));
 
-      // Support combined Aadhaar Front/Back photo upload inside PUT in parallel
-      if (body.front_base64 || body.back_base64) {
+      // Support combined Aadhaar Front/Back & TDP Card photo upload inside PUT in parallel
+      if (body.front_base64 || body.back_base64 || body.tdp_card_base64) {
         let epicForKey = patch.epic_id || body.epic_id;
         if (!epicForKey) {
           const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=epic_id&limit=1`);
@@ -563,15 +570,15 @@ export default async function handler(req, res) {
         }
         const voterKey = String(epicForKey || `ID_${rid}`).trim().toUpperCase().replace(/\//g, '_');
         const uploads = [];
-        for (const [field, col] of [
-          ['front_base64', 'aadhaar_front_url'],
-          ['back_base64', 'aadhaar_back_url'],
+        for (const [field, col, filePrefix] of [
+          ['front_base64', 'aadhaar_front_url', 'aadhaar_front'],
+          ['back_base64', 'aadhaar_back_url', 'aadhaar_back'],
+          ['tdp_card_base64', 'tdp_card_url', 'tdp_card'],
         ]) {
           if (body[field]) {
             const b64 = String(body[field]).split(',').pop();
             const buf = Buffer.from(b64, 'base64');
-            const side = field.split('_')[0];
-            const remotePath = `voters/${voterKey}/aadhaar_${side}.jpg`;
+            const remotePath = `voters/${voterKey}/${filePrefix}.jpg`;
             uploads.push(
               fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
                 method: 'POST',
@@ -580,7 +587,7 @@ export default async function handler(req, res) {
               }).then(async (uploadRes) => {
                 if (!uploadRes.ok) {
                   const errTxt = await uploadRes.text();
-                  throw new Error(`Aadhaar ${side} upload failed: ${errTxt}`);
+                  throw new Error(`${filePrefix} upload failed: ${errTxt}`);
                 }
                 patch[col] = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
               })
@@ -603,27 +610,47 @@ export default async function handler(req, res) {
         } catch (err) {
           const msg = String(err?.message || '').toLowerCase();
           if (
-            (patch.caste !== undefined || patch.note !== undefined) &&
-            (msg.includes('caste') || msg.includes('note') || msg.includes('schema cache'))
+            (patch.caste !== undefined ||
+              patch.note !== undefined ||
+              patch.tdp_member_id !== undefined ||
+              patch.tdp_card_url !== undefined) &&
+            (msg.includes('caste') ||
+              msg.includes('note') ||
+              msg.includes('tdp_') ||
+              msg.includes('schema cache'))
           ) {
             const fallbackPatch = { ...patch };
             const newCaste = fallbackPatch.caste;
             const newNote = fallbackPatch.note;
+            const newTdpId = fallbackPatch.tdp_member_id;
+            const newTdpCard = fallbackPatch.tdp_card_url;
             delete fallbackPatch.caste;
             delete fallbackPatch.note;
+            delete fallbackPatch.tdp_member_id;
+            delete fallbackPatch.tdp_card_url;
 
             const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=welfare_schemes&limit=1`);
             const existingRaw = Array.isArray(ex?.[0]?.welfare_schemes) ? ex[0].welfare_schemes : [];
             const prevFormatted = formatResident({ welfare_schemes: existingRaw });
             const baseSchemes = Array.isArray(fallbackPatch.welfare_schemes)
-              ? fallbackPatch.welfare_schemes.filter((s) => !String(s).startsWith('__caste:') && !String(s).startsWith('__note:'))
+              ? fallbackPatch.welfare_schemes.filter(
+                  (s) =>
+                    !String(s).startsWith('__caste:') &&
+                    !String(s).startsWith('__note:') &&
+                    !String(s).startsWith('__tdp_id:') &&
+                    !String(s).startsWith('__tdp_card:')
+                )
               : prevFormatted.welfare_schemes;
 
             const finalCaste = newCaste !== undefined ? String(newCaste).trim() : prevFormatted.caste;
             const finalNote = newNote !== undefined ? String(newNote).trim() : prevFormatted.note;
+            const finalTdpId = newTdpId !== undefined ? String(newTdpId).trim() : prevFormatted.tdp_member_id;
+            const finalTdpCard = newTdpCard !== undefined ? String(newTdpCard).trim() : prevFormatted.tdp_card_url;
             const packed = [...baseSchemes];
             if (finalCaste) packed.push(`__caste:${finalCaste}`);
             if (finalNote) packed.push(`__note:${finalNote}`);
+            if (finalTdpId) packed.push(`__tdp_id:${finalTdpId}`);
+            if (finalTdpCard) packed.push(`__tdp_card:${finalTdpCard}`);
             fallbackPatch.welfare_schemes = packed;
 
             return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {

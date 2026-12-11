@@ -27,6 +27,7 @@ const EMPTY_FORM = {
   occupation: '',
   caste: '',
   note: '',
+  tdp_member_id: '',
   door_no: '',
   street_name: '',
   ward_no: '24',
@@ -59,6 +60,8 @@ export default function DirectoryView({
   const [backPreview, setBackPreview] = useState('');
   const [frontBase64, setFrontBase64] = useState('');
   const [backBase64, setBackBase64] = useState('');
+  const [tdpCardPreview, setTdpCardPreview] = useState('');
+  const [tdpCardBase64, setTdpCardBase64] = useState('');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -131,6 +134,8 @@ export default function DirectoryView({
     setBackPreview(r.aadhaar_back_url ? assetUrl(r.aadhaar_back_url) : '');
     setFrontBase64('');
     setBackBase64('');
+    setTdpCardPreview(r.tdp_card_url ? assetUrl(r.tdp_card_url) : '');
+    setTdpCardBase64('');
     setForm({
       full_name: r.full_name || '',
       telugu_name: r.telugu_name || '',
@@ -146,6 +151,7 @@ export default function DirectoryView({
       occupation: r.occupation || '',
       caste: r.caste || '',
       note: r.note || '',
+      tdp_member_id: r.tdp_member_id || '',
       door_no: r.door_no || '',
       street_name: r.street_name || '',
       ward_no: r.ward_no || '24',
@@ -160,6 +166,9 @@ export default function DirectoryView({
     if (side === 'front') {
       setFrontBase64(b64);
       setFrontPreview(b64);
+    } else if (side === 'tdp') {
+      setTdpCardBase64(b64);
+      setTdpCardPreview(b64);
     } else {
       setBackBase64(b64);
       setBackPreview(b64);
@@ -189,6 +198,7 @@ export default function DirectoryView({
             aadhaar_number: digits,
             caste: form.caste,
             note: form.note,
+            tdp_member_id: form.tdp_member_id,
           };
       if (editingId) {
         if (digits !== (editingResident?.aadhaar_number || '')) {
@@ -196,6 +206,7 @@ export default function DirectoryView({
         }
         if (frontBase64) payload.front_base64 = frontBase64;
         if (backBase64) payload.back_base64 = backBase64;
+        if (tdpCardBase64) payload.tdp_card_base64 = tdpCardBase64;
         if (editingResident?.epic_id && !payload.epic_id) payload.epic_id = editingResident.epic_id;
 
         const updated = await api.updateResident(editingId, payload);
@@ -711,6 +722,49 @@ export default function DirectoryView({
                   placeholder="Add voter note, feedback, or follow-up details..."
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
                 />
+              </div>
+              <div className="sm:col-span-2 p-3.5 rounded-xl bg-amber-50/70 border border-[#FFD100] space-y-2.5">
+                <h4 className="text-xs font-bold text-slate-900">
+                  TDP Membership Card / టీడీపీ సభ్యత్వ కార్డు
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      TDP Membership ID
+                    </label>
+                    <input
+                      value={form.tdp_member_id}
+                      onChange={(e) => setForm({ ...form, tdp_member_id: e.target.value })}
+                      placeholder="e.g. TDP-W24-00123"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono"
+                    />
+                  </div>
+                  <div className="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                      <span>TDP Card Photo</span>
+                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111827] text-[#FFD100] text-[11px] font-bold cursor-pointer">
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleAadhaarFile('tdp', e.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    {tdpCardPreview ? (
+                      <img
+                        src={tdpCardPreview}
+                        alt="TDP Card"
+                        className="w-full h-20 object-cover rounded-lg border border-slate-200"
+                      />
+                    ) : (
+                      <div className="w-full h-14 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-[11px] text-slate-400">
+                        No TDP card photo
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               {editingId && editingResident ? (
                 <div className="sm:col-span-2">

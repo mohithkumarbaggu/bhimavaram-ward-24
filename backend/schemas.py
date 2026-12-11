@@ -36,6 +36,7 @@ class ResidentBase(BaseModel):
     occupation: str = ""
     caste: str = ""
     note: str = ""
+    tdp_member_id: str = ""
     welfare_schemes: List[str] = Field(default_factory=list)
     door_no: str = ""
     street_name: str = ""
@@ -65,6 +66,7 @@ class ResidentUpdate(BaseModel):
     occupation: Optional[str] = None
     caste: Optional[str] = None
     note: Optional[str] = None
+    tdp_member_id: Optional[str] = None
     welfare_schemes: Optional[List[str]] = None
     door_no: Optional[str] = None
     street_name: Optional[str] = None
