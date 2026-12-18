@@ -146,7 +146,7 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span
-              className={`hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${
                 isAdmin
                   ? 'bg-[#FFD100] text-slate-950'
                   : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
@@ -154,40 +154,6 @@ export default function App() {
             >
               {session?.displayName || (isAdmin ? 'Ward Admin' : 'Volunteer')}
             </span>
-            {isAdmin && (
-              <>
-                <button
-                  onClick={() => selectTab('admin')}
-                  className={`md:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer ${
-                    activeTab === 'admin'
-                      ? 'bg-slate-900 text-[#FFD100] border-slate-900'
-                      : 'bg-amber-50 text-slate-900 border-amber-300'
-                  }`}
-                >
-                  <Shield className="w-3.5 h-3.5" />
-                  Admin
-                </button>
-                <button
-                  onClick={() => selectTab('import')}
-                  className={`md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${
-                    activeTab === 'import'
-                      ? 'bg-slate-900 text-[#FFD100] border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-200'
-                  }`}
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                  CSV
-                </button>
-              </>
-            )}
-            <button
-              onClick={handleLock}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer transition"
-              title="Lock Portal"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Lock</span>
-            </button>
           </div>
         </div>
 
