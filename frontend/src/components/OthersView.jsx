@@ -21,7 +21,7 @@ import {
   Stethoscope,
   Trash2,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, assetUrl } from '../api';
 
 const DEFAULT_ALERTS = [
   {
@@ -129,7 +129,7 @@ export default function OthersView({
   async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
     setCampLoading(true);
     try {
-      const res = await api.listResidents({ q: queryStr, limit: 30, offset: targetPage * 30 });
+      const res = await api.listResidents({ q: queryStr, limit: 50, offset: targetPage * 50 });
       setCampVoters(res.items || []);
       setCampVotersTotal(res.total || 0);
     } catch {
@@ -1035,16 +1035,28 @@ export default function OthersView({
                   const isSelected = selectedVoterForProblem?.id === v.id;
                   return (
                     <div key={v.id} className="p-3.5 sm:px-5 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2.5">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
                           <input
                             type="checkbox"
                             checked={isChecked}
                             disabled={savingVoterCamp}
                             onChange={(e) => handleVoterCampCheck(v, e.target.checked)}
-                            className="w-5 h-5 rounded border-slate-300 text-emerald-600 cursor-pointer shrink-0"
+                            className="mt-1.5 w-5 h-5 rounded border-slate-300 text-emerald-600 cursor-pointer shrink-0"
                             title="Check if completed health camp"
                           />
+                          {v.photo_url ? (
+                            <img
+                              src={assetUrl(v.photo_url)}
+                              alt={v.full_name}
+                              loading="lazy"
+                              className="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200 text-[#16686B] font-extrabold text-sm flex items-center justify-center shrink-0">
+                              {(v.full_name || 'V').charAt(0).toUpperCase()}
+                            </div>
+                          )}
                           <div
                             onClick={() => {
                               if (isSelected) {
@@ -1054,12 +1066,17 @@ export default function OthersView({
                                 setProblemDraft(rec?.notes || '');
                               }
                             }}
-                            className="min-w-0 flex-1 cursor-pointer"
+                            className="min-w-0 flex-1 cursor-pointer space-y-0.5"
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center flex-wrap gap-1.5">
                               <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
                                 {v.full_name}
                               </span>
+                              {v.telugu_name && (
+                                <span className="text-[11px] text-slate-500 truncate">
+                                  ({v.telugu_name})
+                                </span>
+                              )}
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                                   isChecked
@@ -1070,16 +1087,35 @@ export default function OthersView({
                                 {isChecked ? 'Checked ✓' : 'Not Checked'}
                               </span>
                             </div>
+                            <p className="text-[11px] text-slate-600 truncate">
+                              {v.age ? `${v.age} yrs` : 'Age —'}
+                              {v.gender ? ` · ${v.gender}` : ''}
+                              {(v.relation_to_head || v.guardian_name)
+                                ? ` · ${v.relation_to_head || v.guardian_name}`
+                                : ''}
+                            </p>
                             <p className="text-[11px] text-slate-500 truncate">
-                              <span className="font-mono font-semibold text-slate-700">
+                              <span className="font-mono font-semibold text-[#16686B]">
                                 {v.epic_id || `ID-${v.id}`}
                               </span>
-                              {' · '}Door {v.door_no || '—'}
-                              {v.phone ? ` · ${v.phone}` : ''}
+                              {v.booth_no ? ` · Booth ${v.booth_no}` : ''}
+                              {v.serial_no ? ` · S.No ${v.serial_no}` : ''}
+                              {` · Door ${v.door_no || '—'}`}
+                              {v.phone ? ` · 📞 ${v.phone}` : ''}
                             </p>
+                            {v.street_name && (
+                              <p className="text-[10px] text-slate-400 truncate">
+                                {v.street_name}
+                              </p>
+                            )}
                             {rec?.notes && (
                               <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
                                 Problem: {rec.notes}
+                              </p>
+                            )}
+                            {rec?.prescription && (
+                              <p className="text-[11px] text-teal-800 font-semibold">
+                                Rx: {rec.prescription}
                               </p>
                             )}
                           </div>
@@ -1136,10 +1172,10 @@ export default function OthersView({
             )}
           </div>
 
-          {campVotersTotal > 30 && (
+          {campVotersTotal > 50 && (
             <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
               <span>
-                Page <strong>{campPage + 1}</strong> of <strong>{Math.ceil(campVotersTotal / 30)}</strong>
+                Page <strong>{campPage + 1}</strong> of <strong>{Math.ceil(campVotersTotal / 50)}</strong> ({campVotersTotal} total)
               </span>
               <div className="flex gap-2">
                 <button
@@ -1153,7 +1189,7 @@ export default function OthersView({
                 <button
                   type="button"
                   onClick={() => setCampPage((p) => p + 1)}
-                  disabled={(campPage + 1) * 30 >= campVotersTotal}
+                  disabled={(campPage + 1) * 50 >= campVotersTotal}
                   className="px-3 py-1 rounded bg-[#111827] text-white disabled:opacity-40 font-semibold cursor-pointer"
                 >
                   Next
