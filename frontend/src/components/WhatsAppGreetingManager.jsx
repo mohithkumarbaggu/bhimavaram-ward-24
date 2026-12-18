@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCheck,
+  Copy,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -70,6 +71,7 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
   const [previewMemberId, setPreviewMemberId] = useState('');
   const [savingConsentId, setSavingConsentId] = useState(null);
   const [showConsentLogs, setShowConsentLogs] = useState(false);
+  const [copiedType, setCopiedType] = useState('');
 
   // Member Selection & Sequential Messaging Queue
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -334,28 +336,51 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
     );
   }
 
+  function handleCopyMessage() {
+    navigator.clipboard?.writeText(personalizeMessage('Citizen')).then(() => {
+      setCopiedType('msg');
+      setTimeout(() => setCopiedType(''), 2000);
+    });
+  }
+
+  function handleCopyAllPhones() {
+    if (optedInContacts.length === 0) return;
+    const list = optedInContacts.map((c) => c.phone_e164).join(', ');
+    navigator.clipboard?.writeText(list).then(() => {
+      setCopiedType('phones');
+      setTimeout(() => setCopiedType(''), 2500);
+    });
+  }
+
   function handleExportVcf() {
     if (optedInContacts.length === 0) {
       alert('No opted-in contacts available to export.');
       return;
     }
-    const vcards = optedInContacts.map((c) => {
-      const cleanName = String(c.full_name || 'Ward 24 Member').replace(/[\r\n;]/g, ' ');
-      return [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
-        `FN:${cleanName} (W24)`,
-        `N:;${cleanName};;;`,
-        `TEL;TYPE=CELL:${c.phone_e164}`,
-        `NOTE:Ward 24 | Booth ${c.booth_no || '-'} | EPIC ${c.epic_id || '-'} | Opted-In`,
-        'END:VCARD',
-      ].join('\r\n');
-    });
-    downloadFile(
-      `ward24_whatsapp_broadcast_${new Date().toISOString().slice(0, 10)}.vcf`,
-      vcards.join('\r\n'),
-      'text/vcard;charset=utf-8;'
-    );
+    const BATCH_SIZE = 256;
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const totalBatches = Math.ceil(optedInContacts.length / BATCH_SIZE);
+    for (let i = 0; i < totalBatches; i++) {
+      const slice = optedInContacts.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE);
+      const vcards = slice.map((c) => {
+        const cleanName = String(c.full_name || 'Ward 24 Member').replace(/[\r\n;]/g, ' ');
+        return [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          `FN:${cleanName} (W24)`,
+          `N:;${cleanName};;;`,
+          `TEL;TYPE=CELL:${c.phone_e164}`,
+          `NOTE:Ward 24 | Booth ${c.booth_no || '-'} | EPIC ${c.epic_id || '-'} | Opted-In`,
+          'END:VCARD',
+        ].join('\r\n');
+      });
+      const suffix = totalBatches > 1 ? `_batch${i + 1}` : '';
+      downloadFile(
+        `ward24_whatsapp_broadcast_${dateTag}${suffix}.vcf`,
+        vcards.join('\r\n'),
+        'text/vcard;charset=utf-8;'
+      );
+    }
   }
 
   const totalPages = Math.max(1, Math.ceil(filteredContacts.length / PAGE_SIZE));
@@ -485,51 +510,79 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
             />
           </div>
 
-          {/* Action Buttons: Start Messaging Queue + Share via wa.me + CSV + VCF */}
-          <div className="pt-1 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleStartMessaging}
-              disabled={selectedOptedInContacts.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] disabled:opacity-45 text-white text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
-            >
-              <Play className="w-4 h-4 text-[#25D366]" />
-              Start Messaging ({selectedOptedInContacts.length} Selected)
-            </button>
+          {/* 1-Click Share to Broadcast / Group + Sequential Queue + Copy + Export */}
+          <div className="pt-1 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={buildWaShareUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-extrabold shadow-xs transition"
+              >
+                <Send className="w-4 h-4" />
+                1-Click Share to Broadcast / Group ({optedInContacts.length} Members)
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </a>
 
-            <a
-              href={buildWaShareUrl()}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-extrabold shadow-xs transition"
-            >
-              <Send className="w-4 h-4" />
-              Share Greeting in WhatsApp (wa.me)
-              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-            </a>
+              <button
+                type="button"
+                onClick={handleStartMessaging}
+                disabled={selectedOptedInContacts.length === 0}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] disabled:opacity-45 text-white text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
+              >
+                <Play className="w-4 h-4 text-[#25D366]" />
+                1-by-1 Queue ({selectedOptedInContacts.length} Selected)
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#075E54] text-xs font-bold cursor-pointer transition"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Export CSV ({optedInContacts.length})
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyMessage}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                {copiedType === 'msg' ? 'Message Copied ✓' : 'Copy Message'}
+              </button>
 
-            <button
-              type="button"
-              onClick={handleExportVcf}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white text-xs font-bold cursor-pointer transition"
-            >
-              <Download className="w-4 h-4" />
-              Export VCF for Broadcast ({optedInContacts.length})
-            </button>
+              <button
+                type="button"
+                onClick={handleCopyAllPhones}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                {copiedType === 'phones' ? 'All +91 Numbers Copied ✓' : `Copy All +91 Numbers (${optedInContacts.length})`}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#075E54] text-xs font-bold cursor-pointer transition"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                Export CSV ({optedInContacts.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportVcf}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white text-xs font-bold cursor-pointer transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Broadcast .VCF ({optedInContacts.length})
+              </button>
+            </div>
           </div>
-          <p className="text-[11px] text-slate-500">
-            Tip: Import the <strong>.VCF</strong> file into your phone contacts to create a WhatsApp Broadcast List
-            (up to 256 opted-in contacts per list). Opted-out members are automatically excluded from CSV/VCF exports.
-          </p>
+          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3 text-[11px] text-slate-700 space-y-1">
+            <p className="font-bold text-[#075E54]">How to send to all members in 1 click (Free, no paid API):</p>
+            <p>
+              <strong>1.</strong> Tap <strong>Download Broadcast .VCF</strong> once to import all opted-in contacts
+              into your phone (auto-split into 256-contact batches if needed).{' '}
+              <strong>2.</strong> In WhatsApp &rarr; <em>New Broadcast</em>, create your Ward 24 Broadcast List once.{' '}
+              <strong>3.</strong> Click <strong>1-Click Share to Broadcast / Group</strong> and tap that Broadcast List
+              to send to everyone in one tap!
+            </p>
+          </div>
         </section>
 
         {/* Right: WhatsApp-Style Live Preview */}
