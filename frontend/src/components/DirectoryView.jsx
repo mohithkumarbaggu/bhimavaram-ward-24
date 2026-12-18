@@ -49,7 +49,9 @@ export default function DirectoryView({
   const [q, setQ] = useState(initialQuery);
   const [gender, setGender] = useState('');
   const [faceFilter, setFaceFilter] = useState('');
+  const [phoneFilter, setPhoneFilter] = useState(''); // '' | 'true' | 'false'
   const [detailsFilter, setDetailsFilter] = useState(''); // '' | 'verified' | 'pending'
+  const [phoneStats, setPhoneStats] = useState({ withPhone: null, total: null });
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 30;
 
@@ -83,12 +85,28 @@ export default function DirectoryView({
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
+  async function loadPhoneStats() {
+    try {
+      const s = await api.getStats();
+      if (s && typeof s.with_phone === 'number') {
+        setPhoneStats({ withPhone: s.with_phone, total: s.total_residents || 0 });
+      }
+    } catch {
+      // ignore stats error
+    }
+  }
+
+  useEffect(() => {
+    loadPhoneStats();
+  }, []);
+
   async function loadResidents(targetPage = page) {
     setLoading(true);
     try {
       const params = { q, gender, limit: PAGE_SIZE, offset: targetPage * PAGE_SIZE };
       if (faceFilter === 'enrolled') params.face_enrolled = true;
       if (faceFilter === 'pending') params.face_enrolled = false;
+      if (phoneFilter) params.has_phone = phoneFilter;
       if (detailsFilter) params.verification_status = detailsFilter;
       const res = await api.listResidents(params);
       setResidents(res.items || []);
@@ -104,7 +122,7 @@ export default function DirectoryView({
     setPage(0);
     const t = setTimeout(() => loadResidents(0), 200);
     return () => clearTimeout(t);
-  }, [q, gender, faceFilter, detailsFilter]);
+  }, [q, gender, faceFilter, phoneFilter, detailsFilter]);
 
   useEffect(() => {
     if (page > 0) loadResidents(page);
@@ -373,7 +391,7 @@ export default function DirectoryView({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <select
               value={gender}
               onChange={(e) => setGender(e.target.value)}
@@ -393,6 +411,24 @@ export default function DirectoryView({
               <option value="">All Face Status</option>
               <option value="enrolled">Face Enrolled</option>
               <option value="pending">Not Enrolled</option>
+            </select>
+
+            <select
+              value={phoneFilter}
+              onChange={(e) => setPhoneFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#16686B]"
+            >
+              <option value="">All Phone Numbers</option>
+              <option value="true">
+                With Phone ({phoneStats.withPhone !== null ? phoneStats.withPhone : '—'})
+              </option>
+              <option value="false">
+                No Phone (
+                {phoneStats.withPhone !== null && phoneStats.total !== null
+                  ? Math.max(0, phoneStats.total - phoneStats.withPhone)
+                  : '—'}
+                )
+              </option>
             </select>
           </div>
 
@@ -422,8 +458,13 @@ export default function DirectoryView({
 
       {/* Table (Desktop) & Cards (Mobile) */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-2.5 bg-teal-50/60 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+        <div className="px-4 sm:px-5 py-2.5 bg-teal-50/60 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>Showing <strong className="text-[#16686B]">{residents.length}</strong> of <strong className="text-slate-900">{total}</strong> Ward 24 voters</span>
+          {phoneStats.withPhone !== null && (
+            <span className="px-2.5 py-0.5 rounded-full bg-white border border-teal-200 text-[#16686B] font-bold text-[11px]">
+              📞 {phoneStats.withPhone} Persons with Phone ({Math.max(0, (phoneStats.total || 0) - phoneStats.withPhone)} No Phone)
+            </span>
+          )}
         </div>
 
         {/* Mobile Citizen Cards */}

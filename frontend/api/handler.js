@@ -454,13 +454,14 @@ export default async function handler(req, res) {
 
     // 3. Stats
     if (pathname === '/api/stats') {
-      const [total_residents, enrolled_faces, total_households, voters_linked, total_scans] =
+      const [total_residents, enrolled_faces, total_households, voters_linked, total_scans, with_phone] =
         await Promise.all([
           sbCount('residents'),
           sbCount('residents', 'face_enrolled=is.true'),
           sbCount('households'),
           sbCount('residents', 'epic_id=neq.'),
           sbCount('scan_logs'),
+          sbCount('residents', 'phone=neq.&phone=not.is.null'),
         ]);
       const [b1, b2, b3] = await Promise.all([
         sbCount('residents', 'booth_no=eq.24/1'),
@@ -478,6 +479,7 @@ export default async function handler(req, res) {
         total_households,
         voters_linked,
         total_scans,
+        with_phone,
         streets: booths.map((b) => ({ name: `Polling Station ${b.booth_no} Area`, count: b.count })),
         booths,
       });
@@ -497,6 +499,7 @@ export default async function handler(req, res) {
       const q = (urlObj.searchParams.get('q') || '').trim();
       const gender = (urlObj.searchParams.get('gender') || '').trim();
       const faceEnrolled = urlObj.searchParams.get('face_enrolled');
+      const hasPhone = urlObj.searchParams.get('has_phone');
       const verificationStatus = (urlObj.searchParams.get('verification_status') || '').trim().toLowerCase();
       const limit = Math.min(200, Math.max(1, parseInt(urlObj.searchParams.get('limit') || '30', 10)));
       const offset = Math.max(0, parseInt(urlObj.searchParams.get('offset') || '0', 10));
@@ -508,16 +511,24 @@ export default async function handler(req, res) {
         `offset=${offset}`,
       ];
 
+      const andClauses = [];
       if (gender) params.push(`gender=ilike.${encodeURIComponent(gender)}`);
       if (faceEnrolled === 'true') params.push('face_enrolled=is.true');
       if (faceEnrolled === 'false') params.push('face_enrolled=is.false');
+      if (hasPhone === 'true') {
+        params.push('phone=neq.');
+        params.push('phone=not.is.null');
+      } else if (hasPhone === 'false') {
+        andClauses.push('or(phone.eq.,phone.is.null)');
+      }
+
       if (verificationStatus === 'verified') {
-        params.push(
-          'and=(phone.neq.,phone.not.is.null,aadhaar_number.neq.,aadhaar_number.not.is.null,aadhaar_front_url.neq.,aadhaar_front_url.not.is.null,aadhaar_back_url.neq.,aadhaar_back_url.not.is.null)'
+        andClauses.push(
+          'and(phone.neq.,phone.not.is.null,aadhaar_number.neq.,aadhaar_number.not.is.null,aadhaar_front_url.neq.,aadhaar_front_url.not.is.null,aadhaar_back_url.neq.,aadhaar_back_url.not.is.null)'
         );
       } else if (verificationStatus === 'pending') {
-        params.push(
-          'or=(phone.eq.,phone.is.null,aadhaar_number.eq.,aadhaar_number.is.null,aadhaar_front_url.eq.,aadhaar_front_url.is.null,aadhaar_back_url.eq.,aadhaar_back_url.is.null)'
+        andClauses.push(
+          'or(phone.eq.,phone.is.null,aadhaar_number.eq.,aadhaar_number.is.null,aadhaar_front_url.eq.,aadhaar_front_url.is.null,aadhaar_back_url.eq.,aadhaar_back_url.is.null)'
         );
       }
 
@@ -534,7 +545,11 @@ export default async function handler(req, res) {
           `street_name.ilike.${enc}`,
         ];
         if (pkey) orParts.push(`search_key.ilike.${encodeURIComponent(`*${pkey}*`)}`);
-        params.push(`or=(${orParts.join(',')})`);
+        andClauses.push(`or(${orParts.join(',')})`);
+      }
+
+      if (andClauses.length > 0) {
+        params.push(`and=(${andClauses.join(',')})`);
       }
 
       const { data, headers } = await sbFetch(`/rest/v1/residents?${params.join('&')}`, {
