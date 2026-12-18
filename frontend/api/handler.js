@@ -586,14 +586,21 @@ export default async function handler(req, res) {
       const r = data && data[0];
       if (!r) return res.status(404).json({ detail: 'Resident not found' });
 
-      let family_members = [];
-      if (r.household_id) {
-        const fam = await sbFetch(
-          `/rest/v1/residents?household_id=eq.${r.household_id}&id=neq.${r.id}&select=*`
-        );
-        family_members = (fam.data || []).map(formatResident);
-      }
-      return res.status(200).json({ ...formatResident(r), family_members });
+      const orFilter = r.epic_id
+        ? `or=(resident_id.eq.${r.id},epic_id.eq.${encodeURIComponent(String(r.epic_id).trim().toUpperCase())})`
+        : `resident_id=eq.${r.id}`;
+
+      const [fam, healthRes] = await Promise.all([
+        r.household_id
+          ? sbFetch(`/rest/v1/residents?household_id=eq.${r.household_id}&id=neq.${r.id}&select=*`)
+          : Promise.resolve({ data: [] }),
+        sbFetch(`/rest/v1/health_services?${orFilter}&select=*&order=created_at.desc&limit=50`).catch(() => ({
+          data: [],
+        })),
+      ]);
+      const family_members = (fam.data || []).map(formatResident);
+      const health_history = healthRes?.data || [];
+      return res.status(200).json({ ...formatResident(r), family_members, health_history });
     }
 
     if (idMatch && req.method === 'PUT') {
@@ -1042,6 +1049,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ detail: 'Citizen name is required.' });
       }
       const payload = {
+        resident_id: body.resident_id ? Number(body.resident_id) : null,
         citizen_name,
         epic_id: String(body.epic_id || '').trim().toUpperCase(),
         phone: String(body.phone || '').trim(),

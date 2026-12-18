@@ -5,6 +5,7 @@ import {
   Ambulance,
   ArrowLeft,
   Bell,
+  Calendar,
   CheckCircle2,
   ClipboardCheck,
   FileSpreadsheet,
@@ -20,8 +21,15 @@ import {
   Shield,
   Stethoscope,
   Trash2,
+  X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
+import {
+  MEDICAL_QUESTIONS,
+  formatCampDate,
+  parseHealthRecord,
+  serializeHealthNotes,
+} from '../utils/healthCamp';
 
 const DEFAULT_ALERTS = [
   {
@@ -123,7 +131,10 @@ export default function OthersView({
   const [campPage, setCampPage] = useState(0);
   const [campLoading, setCampLoading] = useState(false);
   const [selectedVoterForProblem, setSelectedVoterForProblem] = useState(null);
+  const [campDateDraft, setCampDateDraft] = useState(() => new Date().toISOString().slice(0, 10));
+  const [questionsDraft, setQuestionsDraft] = useState({});
   const [problemDraft, setProblemDraft] = useState('');
+  const [rxModalDraft, setRxModalDraft] = useState('');
   const [savingVoterCamp, setSavingVoterCamp] = useState(false);
 
   async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
@@ -153,14 +164,67 @@ export default function OthersView({
     }
   }, [campPage]);
 
-  function findHealthRecordForVoter(v) {
+  function findAllHealthRecordsForVoter(v) {
     const epic = String(v.epic_id || '').trim().toUpperCase();
     const name = String(v.full_name || '').trim().toLowerCase();
-    return healthRequests.find(
+    return healthRequests.filter(
       (r) =>
+        (r.resident_id && v.id && Number(r.resident_id) === Number(v.id)) ||
         (epic && String(r.epic_id || '').trim().toUpperCase() === epic) ||
         (!epic && String(r.citizen_name || '').trim().toLowerCase() === name)
     );
+  }
+
+  function findHealthRecordForVoter(v) {
+    return findAllHealthRecordsForVoter(v)[0];
+  }
+
+  function openMedicalModal(v) {
+    const existing = findHealthRecordForVoter(v);
+    const parsed = parseHealthRecord(existing);
+    setSelectedVoterForProblem(v);
+    setCampDateDraft(parsed.campDate || new Date().toISOString().slice(0, 10));
+    setQuestionsDraft(parsed.questions || {});
+    setProblemDraft(parsed.problems || '');
+    setRxModalDraft(existing?.prescription || '');
+  }
+
+  async function handleSaveMedicalModal(nextStatus) {
+    if (!selectedVoterForProblem) return;
+    const v = selectedVoterForProblem;
+    setSavingVoterCamp(true);
+    try {
+      const existing = findHealthRecordForVoter(v);
+      const serializedNotes = serializeHealthNotes({
+        campDate: campDateDraft,
+        questions: questionsDraft,
+        problems: problemDraft,
+      });
+      const rxText = rxModalDraft.trim();
+      const existingDate = existing ? parseHealthRecord(existing).campDate : '';
+      const isSameCampDate = existing && (!existingDate || existingDate === campDateDraft);
+
+      if (isSameCampDate) {
+        await api.updateHealthRequestStatus(existing.id, nextStatus, serializedNotes, rxText);
+      } else {
+        await api.createHealthRequest({
+          resident_id: v.id,
+          citizen_name: v.full_name,
+          epic_id: v.epic_id || '',
+          phone: v.phone || '',
+          service_type: `Medical Camp (${campDateDraft})`,
+          notes: serializedNotes,
+          prescription: rxText,
+          status: nextStatus,
+        });
+      }
+      await loadServices();
+      setSelectedVoterForProblem(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingVoterCamp(false);
+    }
   }
 
   async function handleVoterCampCheck(v, nextChecked, customProblem = undefined) {
@@ -169,7 +233,13 @@ export default function OthersView({
       const existing = findHealthRecordForVoter(v);
       const nextStatus = nextChecked ? 'completed' : 'pending';
       const problemText =
-        customProblem !== undefined ? customProblem : existing?.notes || '';
+        customProblem !== undefined
+          ? customProblem
+          : existing?.notes || serializeHealthNotes({
+              campDate: new Date().toISOString().slice(0, 10),
+              questions: {},
+              problems: '',
+            });
 
       if (existing) {
         await api.updateHealthRequestStatus(existing.id, nextStatus, problemText);
@@ -182,6 +252,7 @@ export default function OthersView({
         );
       } else {
         await api.createHealthRequest({
+          resident_id: v.id,
           citizen_name: v.full_name,
           epic_id: v.epic_id || '',
           phone: v.phone || '',
@@ -1031,8 +1102,8 @@ export default function OthersView({
                 })
                 .map((v) => {
                   const rec = findHealthRecordForVoter(v);
+                  const parsed = parseHealthRecord(rec);
                   const isChecked = rec?.status === 'completed';
-                  const isSelected = selectedVoterForProblem?.id === v.id;
                   return (
                     <div key={v.id} className="p-3.5 sm:px-5 space-y-2.5">
                       <div className="flex items-start justify-between gap-2.5">
@@ -1050,22 +1121,19 @@ export default function OthersView({
                               src={assetUrl(v.photo_url)}
                               alt={v.full_name}
                               loading="lazy"
-                              className="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0"
+                              onClick={() => openMedicalModal(v)}
+                              className="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0 cursor-pointer"
                             />
                           ) : (
-                            <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200 text-[#16686B] font-extrabold text-sm flex items-center justify-center shrink-0">
+                            <div
+                              onClick={() => openMedicalModal(v)}
+                              className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200 text-[#16686B] font-extrabold text-sm flex items-center justify-center shrink-0 cursor-pointer"
+                            >
                               {(v.full_name || 'V').charAt(0).toUpperCase()}
                             </div>
                           )}
                           <div
-                            onClick={() => {
-                              if (isSelected) {
-                                setSelectedVoterForProblem(null);
-                              } else {
-                                setSelectedVoterForProblem(v);
-                                setProblemDraft(rec?.notes || '');
-                              }
-                            }}
+                            onClick={() => openMedicalModal(v)}
                             className="min-w-0 flex-1 cursor-pointer space-y-0.5"
                           >
                             <div className="flex items-center flex-wrap gap-1.5">
@@ -1108,9 +1176,14 @@ export default function OthersView({
                                 {v.street_name}
                               </p>
                             )}
-                            {rec?.notes && (
+                            {rec && (
+                              <p className="text-[10px] text-[#16686B] font-semibold">
+                                Camp Date: {formatCampDate(parsed.campDate)}
+                              </p>
+                            )}
+                            {parsed.problems && (
                               <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
-                                Problem: {rec.notes}
+                                Problem: {parsed.problems}
                               </p>
                             )}
                             {rec?.prescription && (
@@ -1123,49 +1196,12 @@ export default function OthersView({
 
                         <button
                           type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedVoterForProblem(null);
-                            } else {
-                              setSelectedVoterForProblem(v);
-                              setProblemDraft(rec?.notes || '');
-                            }
-                          }}
+                          onClick={() => openMedicalModal(v)}
                           className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-slate-900 text-[11px] font-bold shrink-0 cursor-pointer"
                         >
-                          {isSelected ? 'Close' : 'Problem'}
+                          Medical Details
                         </button>
                       </div>
-
-                      {isSelected && (
-                        <div className="pl-8 flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="text"
-                            value={problemDraft}
-                            onChange={(e) => setProblemDraft(e.target.value)}
-                            placeholder="Enter health problem (e.g. BP, Sugar, Eye checkup)..."
-                            className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
-                          />
-                          <div className="flex gap-1.5">
-                            <button
-                              type="button"
-                              disabled={savingVoterCamp}
-                              onClick={() => handleVoterCampCheck(v, true, problemDraft)}
-                              className="px-3.5 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
-                            >
-                              Save &amp; Check ✓
-                            </button>
-                            <button
-                              type="button"
-                              disabled={savingVoterCamp}
-                              onClick={() => handleVoterCampCheck(v, isChecked, problemDraft)}
-                              className="px-3 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
-                            >
-                              Save Note
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   );
                 })
@@ -1232,6 +1268,7 @@ export default function OthersView({
                 ) : (
                   campVoters.map((v) => {
                     const rec = findHealthRecordForVoter(v);
+                    const parsed = parseHealthRecord(rec);
                     const editingRx = rxVoter?.id === v.id;
                     return (
                       <div key={v.id} className="p-3.5 sm:px-5 space-y-2">
@@ -1246,9 +1283,14 @@ export default function OthersView({
                               </span>
                               {' · '}Door {v.door_no || '—'}
                             </p>
-                            {rec?.notes && (
+                            {rec && (
+                              <p className="text-[10px] text-[#16686B] font-semibold">
+                                Camp Date: {formatCampDate(parsed.campDate)}
+                              </p>
+                            )}
+                            {parsed.problems && (
                               <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
-                                Problem: {rec.notes}
+                                Problem: {parsed.problems}
                               </p>
                             )}
                             {rec?.prescription && (
@@ -1340,6 +1382,263 @@ export default function OthersView({
               </div>
             </section>
           )}
+        </div>
+      )}
+
+      {/* Full Voter Medical Camp Details Modal */}
+      {selectedVoterForProblem && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSelectedVoterForProblem(null)}
+        >
+          <div
+            className="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header with Voter Photo & Details */}
+            <div className="bg-[#16686B] text-white px-5 py-4 flex items-start justify-between gap-3 border-b-2 border-[#FFD100] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                {selectedVoterForProblem.photo_url ? (
+                  <img
+                    src={assetUrl(selectedVoterForProblem.photo_url)}
+                    alt={selectedVoterForProblem.full_name}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#FFD100] bg-white shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-[#FFD100] text-slate-950 font-extrabold text-lg flex items-center justify-center shrink-0">
+                    {(selectedVoterForProblem.full_name || 'V').charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base sm:text-lg truncate">
+                    {selectedVoterForProblem.full_name}
+                  </h3>
+                  {selectedVoterForProblem.telugu_name && (
+                    <p className="text-xs text-teal-100 truncate">
+                      {selectedVoterForProblem.telugu_name}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-[#FFD100] font-semibold truncate">
+                    {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`} · Booth{' '}
+                    {selectedVoterForProblem.booth_no || '—'} · S.No {selectedVoterForProblem.serial_no || '—'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedVoterForProblem(null)}
+                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Modal Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* Complete Citizen Info Grid */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                <div>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Age / Gender</span>
+                  <span className="font-bold text-slate-900">
+                    {selectedVoterForProblem.age || '—'} yrs · {selectedVoterForProblem.gender || '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Guardian / Relation</span>
+                  <span className="font-bold text-slate-900">
+                    {selectedVoterForProblem.relation_to_head || selectedVoterForProblem.guardian_name || '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Mobile</span>
+                  <span className="font-bold text-slate-900">{selectedVoterForProblem.phone || 'Not added'}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Door No</span>
+                  <span className="font-bold text-slate-900">{selectedVoterForProblem.door_no || '—'}</span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Address / Street</span>
+                  <span className="font-bold text-slate-900">
+                    {selectedVoterForProblem.street_name || 'Bhimavaram Ward 24'}
+                  </span>
+                </div>
+                {(selectedVoterForProblem.caste || selectedVoterForProblem.note) && (
+                  <div className="col-span-2 pt-1 border-t border-slate-200">
+                    {selectedVoterForProblem.caste && (
+                      <p className="text-[11px] text-slate-700">
+                        <strong>Caste:</strong> {selectedVoterForProblem.caste}
+                      </p>
+                    )}
+                    {selectedVoterForProblem.note && (
+                      <p className="text-[11px] text-slate-700">
+                        <strong>Note:</strong> {selectedVoterForProblem.note}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Previous Medical Camp History */}
+              {(() => {
+                const history = findAllHealthRecordsForVoter(selectedVoterForProblem);
+                if (history.length === 0) return null;
+                return (
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#16686B]" />
+                      Previous Medical Camp Records ({history.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {history.map((h) => {
+                        const hp = parseHealthRecord(h);
+                        const checkedQs = MEDICAL_QUESTIONS.filter((q) => hp.questions?.[q.key]);
+                        return (
+                          <div
+                            key={h.id}
+                            className="rounded-2xl border border-teal-200 bg-teal-50/40 p-3 space-y-1.5 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#16686B]">
+                                Camp Date: {formatCampDate(hp.campDate)}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  h.status === 'completed'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {h.status === 'completed' ? 'Checked ✓' : 'Pending'}
+                              </span>
+                            </div>
+                            {checkedQs.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {checkedQs.map((q) => (
+                                  <span
+                                    key={q.key}
+                                    className="px-2 py-0.5 rounded-md bg-white border border-teal-200 text-[10px] font-semibold text-slate-700"
+                                  >
+                                    ✓ {q.label}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {hp.problems && (
+                              <p className="text-rose-700 font-semibold">Problem: {hp.problems}</p>
+                            )}
+                            {h.prescription && (
+                              <p className="text-sky-800 font-semibold">Rx: {h.prescription}</p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Medical Camp Questions & Checkup Form */}
+              <div className="space-y-3.5 border-t border-slate-200 pt-4">
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <Stethoscope className="w-4 h-4 text-[#16686B]" />
+                  Medical Camp Checkup &amp; Questions
+                </h4>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Medical Camp Date
+                  </label>
+                  <input
+                    type="date"
+                    value={campDateDraft}
+                    onChange={(e) => setCampDateDraft(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                    Medical Screening Questions (Tap all that apply)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {MEDICAL_QUESTIONS.map((q) => {
+                      const active = Boolean(questionsDraft[q.key]);
+                      return (
+                        <button
+                          key={q.key}
+                          type="button"
+                          onClick={() =>
+                            setQuestionsDraft((prev) => ({ ...prev, [q.key]: !prev[q.key] }))
+                          }
+                          className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#16686B] text-white border-[#16686B] shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span
+                            className={`w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                              active ? 'bg-[#FFD100] text-slate-950' : 'bg-slate-100 text-slate-400'
+                            }`}
+                          >
+                            {active ? '✓' : ''}
+                          </span>
+                          <span className="truncate">{q.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Health Problems / Symptoms
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={problemDraft}
+                    onChange={(e) => setProblemDraft(e.target.value)}
+                    placeholder="Enter voter's health problems, BP/Sugar reading, or complaints..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Doctor Prescription / Medicines Given
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={rxModalDraft}
+                    onChange={(e) => setRxModalDraft(e.target.value)}
+                    placeholder="Enter prescribed medicines, dosage, or follow-up advice..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={savingVoterCamp}
+                onClick={() => handleSaveMedicalModal('pending')}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer"
+              >
+                Save Pending
+              </button>
+              <button
+                type="button"
+                disabled={savingVoterCamp}
+                onClick={() => handleSaveMedicalModal('completed')}
+                className="px-4 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer shadow-xs"
+              >
+                {savingVoterCamp ? 'Saving...' : 'Save & Check ✓'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

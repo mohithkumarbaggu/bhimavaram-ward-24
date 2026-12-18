@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bus,
+  Calendar,
   Camera,
   CameraOff,
   CheckCircle2,
@@ -18,6 +19,7 @@ import {
   Printer,
   RefreshCw,
   Star,
+  Stethoscope,
   SwitchCamera,
   ThumbsDown,
   ThumbsUp,
@@ -29,6 +31,7 @@ import {
 import { api, assetUrl } from '../api';
 import { AadhaarUploadFields, fileToBase64 } from './AadhaarSection';
 import { extractFaceEmbeddingFromBase64 } from '../faceBrowserEngine';
+import { MEDICAL_QUESTIONS, formatCampDate, parseHealthRecord } from '../utils/healthCamp';
 
 export default function VerifiedCitizenPage({
   resident,
@@ -797,6 +800,73 @@ export default function VerifiedCitizenPage({
                     <span className="text-[10px] text-slate-700 font-semibold block mt-0.5">TDP Membership Card</span>
                   </button>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* Previous Medical Camp History */}
+          {Array.isArray(resident.health_history) && resident.health_history.length > 0 && (
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="bg-[#16686B] px-5 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-white flex items-center gap-1.5">
+                  <Stethoscope className="w-3.5 h-3.5 text-[#FFD100]" />
+                  Medical Camp History
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white/15 text-[#FFD100] text-[10px] font-bold">
+                  {resident.health_history.length} {resident.health_history.length === 1 ? 'Visit' : 'Visits'}
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {resident.health_history.map((h) => {
+                  const hp = parseHealthRecord(h);
+                  const checkedQs = MEDICAL_QUESTIONS.filter((q) => hp.questions?.[q.key]);
+                  return (
+                    <div key={h.id} className="p-4 sm:px-5 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#16686B] flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          Medical Camp Date: {formatCampDate(hp.campDate)}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            h.status === 'completed'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {h.status === 'completed' ? 'Checked ✓' : 'Pending'}
+                        </span>
+                      </div>
+                      {checkedQs.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {checkedQs.map((q) => (
+                            <span
+                              key={q.key}
+                              className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-[10px] font-semibold text-[#16686B]"
+                            >
+                              ✓ {q.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {hp.problems && (
+                        <p className="text-rose-700 font-semibold">
+                          Problem: {hp.problems}
+                        </p>
+                      )}
+                      {h.prescription && (
+                        <p className="text-sky-800 font-semibold">
+                          Prescription (Rx): {h.prescription}
+                        </p>
+                      )}
+                      {h.actor_name && (
+                        <p className="text-[10px] text-slate-400">
+                          Recorded by {h.actor_name}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
