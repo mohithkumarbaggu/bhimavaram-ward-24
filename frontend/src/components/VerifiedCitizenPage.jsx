@@ -543,24 +543,49 @@ export default function VerifiedCitizenPage({
             </div>
 
             <div className="divide-y divide-slate-100 text-xs sm:text-sm">
+              <DetailRow label="Name & Surname" value={resident.full_name || '—'} />
+              <DetailRow label="తెలుగు పేరు / Telugu Name" value={resident.telugu_name || '—'} />
+              <DetailRow
+                label="Father / Husband / Wife / Guardian"
+                value={
+                  resident.guardian_name
+                    ? `${relationPrefix}: ${resident.guardian_name}`
+                    : resident.relation_to_head || '—'
+                }
+              />
+              <DetailRow
+                label="Age & Gender"
+                value={`${resident.age ?? '—'} yrs · ${resident.gender || '—'}`}
+              />
               <DetailRow label="Voter ID (EPIC)" value={resident.epic_id || '—'} mono />
               <DetailRow label="Mobile" value={resident.phone || '—'} mono />
               <DetailRow
-                label="Address"
-                value={`${resident.door_no || '—'}${resident.street_name ? `, ${resident.street_name}` : ''}`}
+                label="Door No. & Address"
+                value={`${resident.door_no || '—'}${resident.street_name ? `, ${resident.street_name}` : ''}, Bhimavaram`}
               />
+              <DetailRow label="Assembly Constituency" value="59 - Bhimavaram" />
               <DetailRow
                 label="Booth address"
                 value={resident.polling_station || 'Bhimavaram Ward 24 Polling Station'}
               />
               <DetailRow label="Caste / కులం" value={resident.caste || '—'} />
+              {resident.occupation && <DetailRow label="Occupation" value={resident.occupation} />}
               <DetailRow
                 label="Aadhaar No."
                 value={resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : '—')}
                 mono
               />
               <DetailRow label="TDP Membership ID" value={resident.tdp_member_id || '—'} mono />
-              {resident.note && <DetailRow label="Voter Note" value={resident.note} />}
+              {resident.household?.ration_card_no && (
+                <DetailRow
+                  label="Ration Card"
+                  value={`${resident.household.ration_card_type || 'Card'} · ${resident.household.ration_card_no}`}
+                />
+              )}
+              {resident.welfare_schemes?.length > 0 && (
+                <DetailRow label="Welfare Schemes" value={resident.welfare_schemes.join(', ')} />
+              )}
+              <DetailRow label="Voter Note" value={resident.note || '—'} />
             </div>
           </div>
 
