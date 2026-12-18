@@ -286,7 +286,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
       {/* Main Government Biometric Kiosk Card */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#16686B] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-xl bg-[#FFD100] text-[#111827] shrink-0 shadow-xs">
               <ScanFace className="w-5 h-5" />
@@ -295,13 +295,13 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Biometric Face Verification
               </h2>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-teal-100 truncate">
                 Bhimavaram Ward 24 &bull; Minimum {minConfidence}% Match Required
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/10">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/15">
             <ShieldCheck className="w-3.5 h-3.5" />
             Live AI
           </span>
@@ -402,15 +402,15 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
             ) : (
               <button
                 onClick={() => startCamera()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#111827] hover:bg-[#000000] text-white text-sm font-bold whitespace-nowrap transition cursor-pointer sm:flex-1"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#16686B] hover:bg-[#125558] text-white text-sm font-bold whitespace-nowrap transition cursor-pointer sm:flex-1 shadow-xs"
               >
                 <Camera className="w-4 h-4 shrink-0 text-[#FFD100]" />
                 Start Camera
               </button>
             )}
 
-            <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition sm:flex-1">
-              <Upload className="w-4 h-4 shrink-0 text-[#111827]" />
+            <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-teal-50/40 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition sm:flex-1">
+              <Upload className="w-4 h-4 shrink-0 text-[#16686B]" />
               Upload Photo
               <input
                 type="file"
@@ -424,7 +424,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/80 text-xs text-slate-600">
             <div className="flex items-center gap-2.5">
               <span className="font-medium text-slate-500">Min Accuracy</span>
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-slate-900 font-bold text-[11px]">
+              <span className="px-2 py-0.5 rounded-full bg-teal-50 text-[#16686B] border border-teal-200 font-bold text-[11px]">
                 {minConfidence}%
               </span>
             </div>
@@ -435,7 +435,7 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
               step="1"
               value={minConfidence}
               onChange={(e) => setMinConfidence(parseInt(e.target.value, 10))}
-              className="w-32 sm:w-44 accent-[#111827] cursor-pointer"
+              className="w-32 sm:w-44 accent-[#16686B] cursor-pointer"
             />
           </div>
         </div>

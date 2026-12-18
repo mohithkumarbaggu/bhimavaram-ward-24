@@ -238,11 +238,11 @@ export default function App() {
                     onClick={() => setScannerMode('face')}
                     className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
                       scannerMode === 'face'
-                        ? 'bg-[#111827] text-[#FFD100] shadow-sm'
+                        ? 'bg-[#16686B] text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
-                    <ScanFace className="w-4 h-4" />
+                    <ScanFace className={`w-4 h-4 ${scannerMode === 'face' ? 'text-[#FFD100]' : ''}`} />
                     Face Scan
                   </button>
                   <button
@@ -250,11 +250,11 @@ export default function App() {
                     onClick={() => setScannerMode('qr')}
                     className={`inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
                       scannerMode === 'qr'
-                        ? 'bg-[#111827] text-[#FFD100] shadow-sm'
+                        ? 'bg-[#16686B] text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
-                    <QrCode className="w-4 h-4" />
+                    <QrCode className={`w-4 h-4 ${scannerMode === 'qr' ? 'text-[#FFD100]' : ''}`} />
                     QR Scanner
                   </button>
                 </div>

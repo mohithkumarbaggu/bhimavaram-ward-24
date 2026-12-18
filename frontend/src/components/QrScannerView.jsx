@@ -157,7 +157,7 @@ export default function QrScannerView({ onVerified }) {
       {/* Main Government QR Kiosk Card */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#16686B] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 rounded-xl bg-[#FFD100] text-[#111827] shrink-0 shadow-xs">
               <QrCode className="w-5 h-5" />
@@ -166,13 +166,13 @@ export default function QrScannerView({ onVerified }) {
               <h2 className="font-bold text-sm sm:text-base tracking-wide uppercase truncate">
                 Digital QR &amp; EPIC Verification
               </h2>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-teal-100 truncate">
                 Scan Ward 24 QR card, e-EPIC QR, or enter Voter ID
               </p>
             </div>
           </div>
 
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/10">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 text-[#FFD100] text-xs font-semibold shrink-0 border border-white/15">
             <ShieldCheck className="w-3.5 h-3.5" />
             Instant Lookup
           </span>
@@ -239,8 +239,18 @@ export default function QrScannerView({ onVerified }) {
         {/* Action Bar */}
         <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition">
-              <Upload className="w-4 h-4 text-[#111827]" />
+            {!cameraActive && (
+              <button
+                type="button"
+                onClick={() => startCamera()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#16686B] hover:bg-[#125558] text-white text-sm font-bold whitespace-nowrap cursor-pointer transition shadow-xs"
+              >
+                <Camera className="w-4 h-4 text-[#FFD100]" />
+                Start QR Camera
+              </button>
+            )}
+            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-teal-50/40 text-slate-800 text-sm font-semibold whitespace-nowrap cursor-pointer transition">
+              <Upload className="w-4 h-4 text-[#16686B]" />
               Upload QR Image
               <input
                 type="file"
@@ -262,7 +272,7 @@ export default function QrScannerView({ onVerified }) {
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Or enter Voter ID / EPIC No. (e.g. IMH0104232)"
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#111827]"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#16686B]"
               />
               <button
                 type="submit"
