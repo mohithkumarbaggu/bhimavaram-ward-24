@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Hospital,
   Lock,
+  MessageCircle,
   Phone,
   Plus,
   QrCode,
@@ -102,6 +103,18 @@ export default function OthersView({
   const [campCompleted, setCampCompleted] = useState(false);
   const [savingHealth, setSavingHealth] = useState(false);
   const [healthSuccess, setHealthSuccess] = useState('');
+  const [waPhone, setWaPhone] = useState('');
+  const [waMessage, setWaMessage] = useState(
+    'Bhimavaram Ward 24 Free Medical & Health Camp Alert: Please visit Ward 24 Sachivalayam (9:00 AM - 1:00 PM) with your Voter ID / Aadhaar for free health checkup & medicines.'
+  );
+
+  function openWhatsApp(phoneStr, msgText) {
+    const digits = String(phoneStr || '').replace(/\D/g, '');
+    const target = digits.length === 10 ? `91${digits}` : digits;
+    const encoded = encodeURIComponent(msgText);
+    const url = target ? `https://wa.me/${target}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 
   async function loadServices() {
     setLoading(true);
@@ -450,16 +463,26 @@ export default function OthersView({
                     <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
                   </div>
 
-                  {isAdmin && !a.isDefault && (
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleDeleteAlert(a.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                      title="Delete Alert"
+                      onClick={() => openWhatsApp('', `*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`)}
+                      className="p-1.5 rounded-lg text-[#128C7E] hover:bg-emerald-50 cursor-pointer"
+                      title="Share on WhatsApp"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <MessageCircle className="w-4 h-4" />
                     </button>
-                  )}
+                    {isAdmin && !a.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAlert(a.id)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        title="Delete Alert"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -666,23 +689,81 @@ export default function OthersView({
                           {r.service_type}{r.phone ? ` · ${r.phone}` : ''}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => toggleHealthStatus(r)}
-                        className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
-                          done
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {done ? 'Completed ✓' : 'Mark Complete'}
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {r.phone && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openWhatsApp(
+                                r.phone,
+                                `Namaskaram ${r.citizen_name}, Bhimavaram Ward 24 Medical Camp reminder for ${r.service_type}. Please visit Ward 24 Sachivalayam with your Voter ID.`
+                              )
+                            }
+                            className="p-1.5 rounded-lg bg-[#25D366]/15 text-[#128C7E] hover:bg-[#25D366]/25 cursor-pointer"
+                            title="Send WhatsApp Alert"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleHealthStatus(r)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                            done
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {done ? 'Completed ✓' : 'Mark Complete'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
               </div>
             </div>
           )}
+        </section>
+
+        {/* Send Health Camp Alert via WhatsApp */}
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-[#25D366]/15 text-[#128C7E] border border-[#25D366]/30">
+              <MessageCircle className="w-5 h-5" />
+            </span>
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                Send Health Camp Alert on WhatsApp
+              </h3>
+              <p className="text-xs text-slate-500">
+                Send directly to a citizen&rsquo;s number or pick any Ward 24 WhatsApp group
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-sm">
+            <input
+              type="tel"
+              value={waPhone}
+              onChange={(e) => setWaPhone(e.target.value)}
+              placeholder="Citizen WhatsApp Phone (optional — leave blank to pick group/contact)"
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2"
+            />
+            <textarea
+              rows={3}
+              value={waMessage}
+              onChange={(e) => setWaMessage(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => openWhatsApp(waPhone, waMessage)}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm cursor-pointer shadow-xs transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Send Health Camp Alert via WhatsApp
+            </button>
+          </div>
         </section>
         </div>
       )}
