@@ -108,6 +108,90 @@ export default function OthersView({
     'Bhimavaram Ward 24 Free Medical & Health Camp Alert: Please visit Ward 24 Sachivalayam (9:00 AM - 1:00 PM) with your Voter ID / Aadhaar for free health checkup & medicines.'
   );
 
+  // Linewise Voter Health Camp Checklist State
+  const [campVoters, setCampVoters] = useState([]);
+  const [campVotersTotal, setCampVotersTotal] = useState(0);
+  const [campQuery, setCampQuery] = useState('');
+  const [campCheckFilter, setCampCheckFilter] = useState('all'); // 'all' | 'checked' | 'unchecked'
+  const [campPage, setCampPage] = useState(0);
+  const [campLoading, setCampLoading] = useState(false);
+  const [selectedVoterForProblem, setSelectedVoterForProblem] = useState(null);
+  const [problemDraft, setProblemDraft] = useState('');
+  const [savingVoterCamp, setSavingVoterCamp] = useState(false);
+
+  async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
+    setCampLoading(true);
+    try {
+      const res = await api.listResidents({ q: queryStr, limit: 30, offset: targetPage * 30 });
+      setCampVoters(res.items || []);
+      setCampVotersTotal(res.total || 0);
+    } catch {
+      setCampVoters([]);
+    } finally {
+      setCampLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (selectedCategory === 'health') {
+      setCampPage(0);
+      const t = setTimeout(() => loadCampVoters(0, campQuery), 200);
+      return () => clearTimeout(t);
+    }
+  }, [selectedCategory, campQuery]);
+
+  useEffect(() => {
+    if (selectedCategory === 'health' && campPage > 0) {
+      loadCampVoters(campPage, campQuery);
+    }
+  }, [campPage]);
+
+  function findHealthRecordForVoter(v) {
+    const epic = String(v.epic_id || '').trim().toUpperCase();
+    const name = String(v.full_name || '').trim().toLowerCase();
+    return healthRequests.find(
+      (r) =>
+        (epic && String(r.epic_id || '').trim().toUpperCase() === epic) ||
+        (!epic && String(r.citizen_name || '').trim().toLowerCase() === name)
+    );
+  }
+
+  async function handleVoterCampCheck(v, nextChecked, customProblem = undefined) {
+    setSavingVoterCamp(true);
+    try {
+      const existing = findHealthRecordForVoter(v);
+      const nextStatus = nextChecked ? 'completed' : 'pending';
+      const problemText =
+        customProblem !== undefined ? customProblem : existing?.notes || '';
+
+      if (existing) {
+        await api.updateHealthRequestStatus(existing.id, nextStatus, problemText);
+        setHealthRequests((prev) =>
+          prev.map((item) =>
+            item.id === existing.id
+              ? { ...item, status: nextStatus, notes: problemText }
+              : item
+          )
+        );
+      } else {
+        await api.createHealthRequest({
+          citizen_name: v.full_name,
+          epic_id: v.epic_id || '',
+          phone: v.phone || '',
+          service_type: 'Medical Camp / Checkup',
+          notes: problemText,
+          status: nextStatus,
+        });
+        await loadServices();
+      }
+      setSelectedVoterForProblem(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingVoterCamp(false);
+    }
+  }
+
   function openWhatsApp(phoneStr, msgText) {
     const digits = String(phoneStr || '').replace(/\D/g, '');
     const target = digits.length === 10 ? `91${digits}` : digits;
@@ -764,6 +848,194 @@ export default function OthersView({
               Send Health Camp Alert via WhatsApp
             </button>
           </div>
+        </section>
+
+        {/* All Voters Linewise Health Camp Checklist */}
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+            <div>
+              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                All Voters &mdash; Health Camp Checklist
+              </h3>
+              <p className="text-xs text-slate-500">
+                Select any voter to enter their health problem and check when Medical Camp is completed
+              </p>
+            </div>
+
+            <input
+              type="text"
+              value={campQuery}
+              onChange={(e) => setCampQuery(e.target.value)}
+              placeholder="Search voter by name, EPIC ID, door no, or phone..."
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+            />
+
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
+              {[
+                { id: 'all', label: 'All Voters' },
+                { id: 'checked', label: 'Checked (Done)' },
+                { id: 'unchecked', label: 'Not Checked' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setCampCheckFilter(opt.id)}
+                  className={`py-2 px-2 rounded-xl transition cursor-pointer truncate ${
+                    campCheckFilter === opt.id
+                      ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                      : 'text-slate-600 hover:bg-white/70'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {campLoading ? (
+              <div className="p-6 text-center text-xs text-slate-400">Loading voters...</div>
+            ) : (
+              campVoters
+                .filter((v) => {
+                  const rec = findHealthRecordForVoter(v);
+                  const isChecked = rec?.status === 'completed';
+                  if (campCheckFilter === 'checked') return isChecked;
+                  if (campCheckFilter === 'unchecked') return !isChecked;
+                  return true;
+                })
+                .map((v) => {
+                  const rec = findHealthRecordForVoter(v);
+                  const isChecked = rec?.status === 'completed';
+                  const isSelected = selectedVoterForProblem?.id === v.id;
+                  return (
+                    <div key={v.id} className="p-3.5 sm:px-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            disabled={savingVoterCamp}
+                            onChange={(e) => handleVoterCampCheck(v, e.target.checked)}
+                            className="w-5 h-5 rounded border-slate-300 text-emerald-600 cursor-pointer shrink-0"
+                            title="Check if completed health camp"
+                          />
+                          <div
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedVoterForProblem(null);
+                              } else {
+                                setSelectedVoterForProblem(v);
+                                setProblemDraft(rec?.notes || '');
+                              }
+                            }}
+                            className="min-w-0 flex-1 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                                {v.full_name}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                  isChecked
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {isChecked ? 'Checked ✓' : 'Not Checked'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              <span className="font-mono font-semibold text-slate-700">
+                                {v.epic_id || `ID-${v.id}`}
+                              </span>
+                              {' · '}Door {v.door_no || '—'}
+                              {v.phone ? ` · ${v.phone}` : ''}
+                            </p>
+                            {rec?.notes && (
+                              <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
+                                Problem: {rec.notes}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isSelected) {
+                              setSelectedVoterForProblem(null);
+                            } else {
+                              setSelectedVoterForProblem(v);
+                              setProblemDraft(rec?.notes || '');
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-slate-900 text-[11px] font-bold shrink-0 cursor-pointer"
+                        >
+                          {isSelected ? 'Close' : 'Problem'}
+                        </button>
+                      </div>
+
+                      {isSelected && (
+                        <div className="pl-8 flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={problemDraft}
+                            onChange={(e) => setProblemDraft(e.target.value)}
+                            placeholder="Enter health problem (e.g. BP, Sugar, Eye checkup)..."
+                            className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                          />
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              disabled={savingVoterCamp}
+                              onClick={() => handleVoterCampCheck(v, true, problemDraft)}
+                              className="px-3.5 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                            >
+                              Save &amp; Check ✓
+                            </button>
+                            <button
+                              type="button"
+                              disabled={savingVoterCamp}
+                              onClick={() => handleVoterCampCheck(v, isChecked, problemDraft)}
+                              className="px-3 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+                            >
+                              Save Note
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+            )}
+          </div>
+
+          {campVotersTotal > 30 && (
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+              <span>
+                Page <strong>{campPage + 1}</strong> of <strong>{Math.ceil(campVotersTotal / 30)}</strong>
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCampPage((p) => Math.max(0, p - 1))}
+                  disabled={campPage === 0}
+                  className="px-3 py-1 rounded border border-slate-300 bg-white disabled:opacity-40 font-semibold cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCampPage((p) => p + 1)}
+                  disabled={(campPage + 1) * 30 >= campVotersTotal}
+                  className="px-3 py-1 rounded bg-[#111827] text-white disabled:opacity-40 font-semibold cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </section>
         </div>
       )}

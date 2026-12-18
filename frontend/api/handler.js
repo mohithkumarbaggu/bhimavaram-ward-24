@@ -900,7 +900,6 @@ export default async function handler(req, res) {
     if (healthPatchMatch && req.method === 'PATCH') {
       const hid = healthPatchMatch[1];
       const body = req.body || {};
-      const nextStatus = body.status === 'completed' ? 'completed' : 'pending';
       const { data: rows } = await sbFetch(`/rest/v1/activity_logs?id=eq.${hid}&select=*&limit=1`);
       const row = rows && rows[0];
       if (!row) return res.status(404).json({ detail: 'Health request not found' });
@@ -908,12 +907,17 @@ export default async function handler(req, res) {
       try {
         parsed = JSON.parse(row.details || '{}');
       } catch {}
-      parsed.status = nextStatus;
+      if (body.status !== undefined) {
+        parsed.status = body.status === 'completed' ? 'completed' : 'pending';
+      }
+      if (body.notes !== undefined) {
+        parsed.notes = String(body.notes || '').trim();
+      }
       await sbFetch(`/rest/v1/activity_logs?id=eq.${hid}`, {
         method: 'PATCH',
         body: JSON.stringify({ details: JSON.stringify(parsed) }),
       });
-      return res.status(200).json({ ok: true, status: nextStatus });
+      return res.status(200).json({ ok: true, status: parsed.status || 'pending', notes: parsed.notes || '' });
     }
 
     // 10. Serverless Biometric Face Search using 128-d SFace embedding from browser
