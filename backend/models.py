@@ -121,3 +121,32 @@ class ActivityLog(Base):
     details = Column(Text, default="")
     created_at = Column(DateTime, default=utcnow, index=True)
 
+
+class HealthService(Base):
+    __tablename__ = "health_services"
+
+    id = Column(Integer, primary_key=True, index=True)
+    resident_id = Column(Integer, ForeignKey("residents.id"), nullable=True)
+    citizen_name = Column(String(200), nullable=False)
+    epic_id = Column(String(64), index=True, default="")
+    phone = Column(String(32), default="")
+    service_type = Column(String(120), default="Medical Camp / Checkup")
+    notes = Column(Text, default="")
+    prescription = Column(Text, default="")
+    status = Column(String(32), index=True, default="pending")
+    actor_name = Column(String(200), default="Ward Admin")
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class WardAlert(Base):
+    __tablename__ = "ward_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    category = Column(String(64), default="Urgent")
+    booth_no = Column(String(64), default="All Booths")
+    message = Column(Text, nullable=False)
+    actor_name = Column(String(200), default="Ward Admin")
+    created_at = Column(DateTime, default=utcnow)
+

@@ -867,30 +867,41 @@ export default async function handler(req, res) {
       return res.status(200).json({ total: Number.isNaN(total) ? 0 : total, items: data || [] });
     }
 
-    // 9b. Ward Alerts & Health Service Requests (persisted in activity_logs)
+    // 9b. Ward Alerts & Health Services (dedicated tables with activity_logs fallback)
     if (pathname === '/api/ward-alerts' && req.method === 'GET') {
-      const { data } = await sbFetch(
-        '/rest/v1/activity_logs?action=in.(WARD_ALERT,HEALTH_REQUEST)&order=created_at.desc&limit=50'
-      );
-      const alerts = [];
-      const health_requests = [];
-      for (const row of data || []) {
-        let parsed = {};
-        try {
-          parsed = JSON.parse(row.details || '{}');
-        } catch {
-          parsed = { message: row.details || '' };
+      try {
+        const [alertsRes, healthRes] = await Promise.all([
+          sbFetch('/rest/v1/ward_alerts?select=*&order=created_at.desc&limit=50'),
+          sbFetch('/rest/v1/health_services?select=*&order=created_at.desc&limit=200'),
+        ]);
+        return res.status(200).json({
+          alerts: alertsRes.data || [],
+          health_requests: healthRes.data || [],
+        });
+      } catch {
+        const { data } = await sbFetch(
+          '/rest/v1/activity_logs?action=in.(WARD_ALERT,HEALTH_REQUEST)&order=created_at.desc&limit=100'
+        );
+        const alerts = [];
+        const health_requests = [];
+        for (const row of data || []) {
+          let parsed = {};
+          try {
+            parsed = JSON.parse(row.details || '{}');
+          } catch {
+            parsed = { message: row.details || '' };
+          }
+          const item = {
+            id: row.id,
+            created_at: row.created_at,
+            actor_name: row.actor_name,
+            ...parsed,
+          };
+          if (row.action === 'WARD_ALERT') alerts.push(item);
+          else if (row.action === 'HEALTH_REQUEST') health_requests.push(item);
         }
-        const item = {
-          id: row.id,
-          created_at: row.created_at,
-          actor_name: row.actor_name,
-          ...parsed,
-        };
-        if (row.action === 'WARD_ALERT') alerts.push(item);
-        else if (row.action === 'HEALTH_REQUEST') health_requests.push(item);
+        return res.status(200).json({ alerts, health_requests });
       }
-      return res.status(200).json({ alerts, health_requests });
     }
 
     if (pathname === '/api/ward-alerts' && req.method === 'POST') {
@@ -905,31 +916,45 @@ export default async function handler(req, res) {
         message,
         category: String(body.category || 'Urgent'),
         booth_no: String(body.booth_no || 'All Booths'),
+        actor_name: actorName || 'Ward Admin',
       };
-      const { data } = await sbFetch('/rest/v1/activity_logs', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({
-          actor_name: actorName || 'Ward Admin',
-          actor_role: actorRole || 'admin',
-          action: 'WARD_ALERT',
-          details: JSON.stringify(payload),
-        }),
-      });
-      return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      try {
+        const { data } = await sbFetch('/rest/v1/ward_alerts', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(payload),
+        });
+        return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      } catch {
+        const { data } = await sbFetch('/rest/v1/activity_logs', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            actor_name: actorName || 'Ward Admin',
+            actor_role: actorRole || 'admin',
+            action: 'WARD_ALERT',
+            details: JSON.stringify(payload),
+          }),
+        });
+        return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      }
     }
 
     const alertDelMatch = pathname.match(/^\/api\/ward-alerts\/(\d+)$/);
     if (alertDelMatch && req.method === 'DELETE') {
       const aid = alertDelMatch[1];
-      await sbFetch(`/rest/v1/activity_logs?id=eq.${aid}`, { method: 'DELETE' });
+      try {
+        await sbFetch(`/rest/v1/ward_alerts?id=eq.${aid}`, { method: 'DELETE' });
+      } catch {
+        await sbFetch(`/rest/v1/activity_logs?id=eq.${aid}`, { method: 'DELETE' });
+      }
       return res.status(200).json({ ok: true });
     }
 
     if (pathname === '/api/health-requests' && req.method === 'POST') {
       const body = req.body || {};
       const citizen_name = String(body.citizen_name || '').trim();
-      const service_type = String(body.service_type || 'Medical Camp').trim();
+      const service_type = String(body.service_type || 'Medical Camp / Checkup').trim();
       if (!citizen_name) {
         return res.status(400).json({ detail: 'Citizen name is required.' });
       }
@@ -941,24 +966,63 @@ export default async function handler(req, res) {
         notes: String(body.notes || '').trim(),
         prescription: String(body.prescription || '').trim(),
         status: body.status === 'completed' ? 'completed' : 'pending',
+        actor_name: actorName || 'Portal User',
       };
-      const { data } = await sbFetch('/rest/v1/activity_logs', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({
-          actor_name: actorName || 'Portal User',
-          actor_role: actorRole || 'staff',
-          action: 'HEALTH_REQUEST',
-          details: JSON.stringify(payload),
-        }),
-      });
-      return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      try {
+        const { data } = await sbFetch('/rest/v1/health_services', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(payload),
+        });
+        return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      } catch {
+        const { data } = await sbFetch('/rest/v1/activity_logs', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            actor_name: actorName || 'Portal User',
+            actor_role: actorRole || 'staff',
+            action: 'HEALTH_REQUEST',
+            details: JSON.stringify(payload),
+          }),
+        });
+        return res.status(201).json({ ok: true, item: data?.[0] || payload });
+      }
     }
 
     const healthPatchMatch = pathname.match(/^\/api\/health-requests\/(\d+)$/);
     if (healthPatchMatch && req.method === 'PATCH') {
       const hid = healthPatchMatch[1];
       const body = req.body || {};
+      const patch = { updated_at: new Date().toISOString() };
+      if (body.status !== undefined) {
+        patch.status = body.status === 'completed' ? 'completed' : 'pending';
+      }
+      if (body.notes !== undefined) {
+        patch.notes = String(body.notes || '').trim();
+      }
+      if (body.prescription !== undefined) {
+        patch.prescription = String(body.prescription || '').trim();
+      }
+      try {
+        const { data } = await sbFetch(`/rest/v1/health_services?id=eq.${hid}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(patch),
+        });
+        const row = data && data[0];
+        if (row) {
+          return res.status(200).json({
+            ok: true,
+            status: row.status || 'pending',
+            notes: row.notes || '',
+            prescription: row.prescription || '',
+          });
+        }
+      } catch {
+        // fallback to activity_logs
+      }
+
       const { data: rows } = await sbFetch(`/rest/v1/activity_logs?id=eq.${hid}&select=*&limit=1`);
       const row = rows && rows[0];
       if (!row) return res.status(404).json({ detail: 'Health request not found' });
@@ -966,15 +1030,9 @@ export default async function handler(req, res) {
       try {
         parsed = JSON.parse(row.details || '{}');
       } catch {}
-      if (body.status !== undefined) {
-        parsed.status = body.status === 'completed' ? 'completed' : 'pending';
-      }
-      if (body.notes !== undefined) {
-        parsed.notes = String(body.notes || '').trim();
-      }
-      if (body.prescription !== undefined) {
-        parsed.prescription = String(body.prescription || '').trim();
-      }
+      if (patch.status !== undefined) parsed.status = patch.status;
+      if (patch.notes !== undefined) parsed.notes = patch.notes;
+      if (patch.prescription !== undefined) parsed.prescription = patch.prescription;
       await sbFetch(`/rest/v1/activity_logs?id=eq.${hid}`, {
         method: 'PATCH',
         body: JSON.stringify({ details: JSON.stringify(parsed) }),
