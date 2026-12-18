@@ -41,7 +41,8 @@ export default function VerifiedCitizenPage({
 }) {
   if (!resident) return null;
 
-  const [activeSubTab, setActiveSubTab] = useState('details'); // 'details' | 'related' | 'household' | 'notes'
+  const [activeSubTab, setActiveSubTab] = useState('details'); // 'details' | 'documents' | 'household' | 'notes'
+  const [lightbox, setLightbox] = useState(null); // { src, title }
 
   // Send SMS Sheet State
   const [showSmsSheet, setShowSmsSheet] = useState(false);
@@ -427,7 +428,13 @@ export default function VerifiedCitizenPage({
                   <img
                     src={assetUrl(resident.photo_url)}
                     alt={resident.full_name}
-                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white/40 shrink-0 bg-white/10"
+                    onClick={() =>
+                      setLightbox({
+                        src: assetUrl(resident.photo_url),
+                        title: `${resident.full_name} — Profile Photo`,
+                      })
+                    }
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white/40 shrink-0 bg-white/10 cursor-pointer hover:opacity-90"
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
@@ -743,34 +750,52 @@ export default function VerifiedCitizenPage({
               </h4>
               <div className="flex flex-wrap gap-3">
                 {resident.aadhaar_front_url && (
-                  <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox({ src: assetUrl(resident.aadhaar_front_url), title: 'Aadhaar Front' })
+                    }
+                    className="block text-left cursor-pointer"
+                  >
                     <img
                       src={assetUrl(resident.aadhaar_front_url)}
                       alt="Aadhaar Front"
                       className="w-36 h-24 object-cover rounded-xl border border-slate-300"
                     />
                     <span className="text-[10px] text-slate-500 block mt-0.5">Aadhaar Front</span>
-                  </a>
+                  </button>
                 )}
                 {resident.aadhaar_back_url && (
-                  <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox({ src: assetUrl(resident.aadhaar_back_url), title: 'Aadhaar Back' })
+                    }
+                    className="block text-left cursor-pointer"
+                  >
                     <img
                       src={assetUrl(resident.aadhaar_back_url)}
                       alt="Aadhaar Back"
                       className="w-36 h-24 object-cover rounded-xl border border-slate-300"
                     />
                     <span className="text-[10px] text-slate-500 block mt-0.5">Aadhaar Back</span>
-                  </a>
+                  </button>
                 )}
                 {resident.tdp_card_url && (
-                  <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="block">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox({ src: assetUrl(resident.tdp_card_url), title: 'TDP Membership Card' })
+                    }
+                    className="block text-left cursor-pointer"
+                  >
                     <img
                       src={assetUrl(resident.tdp_card_url)}
                       alt="TDP Card"
                       className="w-36 h-24 object-cover rounded-xl border-2 border-[#FFD100]"
                     />
                     <span className="text-[10px] text-slate-700 font-semibold block mt-0.5">TDP Membership Card</span>
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -912,28 +937,40 @@ export default function VerifiedCitizenPage({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {resident.aadhaar_front_url ? (
-                    <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ src: assetUrl(resident.aadhaar_front_url), title: 'Aadhaar Front' })
+                      }
+                      className="block text-left cursor-pointer"
+                    >
                       <img
                         src={assetUrl(resident.aadhaar_front_url)}
                         alt="Aadhaar Front"
                         className="w-full h-32 object-cover rounded-2xl border border-slate-200"
                       />
                       <span className="text-[11px] text-slate-600 font-semibold block mt-1">Aadhaar Front</span>
-                    </a>
+                    </button>
                   ) : (
                     <div className="h-32 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
                       No Front Photo
                     </div>
                   )}
                   {resident.aadhaar_back_url ? (
-                    <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ src: assetUrl(resident.aadhaar_back_url), title: 'Aadhaar Back' })
+                      }
+                      className="block text-left cursor-pointer"
+                    >
                       <img
                         src={assetUrl(resident.aadhaar_back_url)}
                         alt="Aadhaar Back"
                         className="w-full h-32 object-cover rounded-2xl border border-slate-200"
                       />
                       <span className="text-[11px] text-slate-600 font-semibold block mt-1">Aadhaar Back</span>
-                    </a>
+                    </button>
                   ) : (
                     <div className="h-32 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
                       No Back Photo
@@ -953,13 +990,19 @@ export default function VerifiedCitizenPage({
                   </span>
                 </div>
                 {resident.tdp_card_url ? (
-                  <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="block max-w-xs">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightbox({ src: assetUrl(resident.tdp_card_url), title: 'TDP Membership Card' })
+                    }
+                    className="block max-w-xs cursor-pointer"
+                  >
                     <img
                       src={assetUrl(resident.tdp_card_url)}
                       alt="TDP Membership Card"
                       className="w-full h-36 object-cover rounded-2xl border-2 border-[#FFD100]"
                     />
-                  </a>
+                  </button>
                 ) : (
                   <div className="h-24 rounded-2xl bg-amber-50/50 border border-dashed border-amber-300 flex items-center justify-center text-xs text-amber-800">
                     No TDP Membership Card photo uploaded
@@ -1381,6 +1424,46 @@ export default function VerifiedCitizenPage({
           </div>
         </div>
       )}
+      {/* Full-Screen Photo Lightbox with Back Button */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/95 flex flex-col print:hidden"
+          onClick={() => setLightbox(null)}
+        >
+          <div
+            className="px-4 py-3.5 flex items-center justify-between gap-3 bg-black/80 border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <span className="text-xs sm:text-sm font-bold text-white truncate">
+              {lightbox.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
+            <img
+              src={lightbox.src}
+              alt={lightbox.title}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1392,6 +1475,46 @@ function DetailRow({ label, value, mono = false }) {
       <div className={`col-span-7 font-bold text-slate-900 break-words ${mono ? 'font-mono' : ''}`}>
         {value}
       </div>
+      {/* Full-Screen Photo Lightbox with Back Button */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/95 flex flex-col print:hidden"
+          onClick={() => setLightbox(null)}
+        >
+          <div
+            className="px-4 py-3.5 flex items-center justify-between gap-3 bg-black/80 border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <span className="text-xs sm:text-sm font-bold text-white truncate">
+              {lightbox.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
+            <img
+              src={lightbox.src}
+              alt={lightbox.title}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
