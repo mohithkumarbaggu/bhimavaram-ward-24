@@ -709,25 +709,39 @@ export default function VerifiedCitizenPage({
 
       {/* Pencil Edit Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
-          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                Edit Citizen Details ({resident.epic_id || `#${resident.id}`})
-              </h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 print:hidden">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            {/* Sticky Charcoal & Gold Header */}
+            <div className="px-5 py-4 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm sm:text-base truncate">
+                  Edit Citizen Details
+                </h3>
+                <p className="text-[11px] text-[#FFD100] font-mono truncate">
+                  {resident.full_name} &bull; {resident.epic_id || `#${resident.id}`}
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setEditing(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSaveEdit} className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              {!isAdmin && (
-                <div className="sm:col-span-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-medium">
-                  Volunteer access: You can update only the Phone Number here. To update Aadhaar number/photos or Face Retake, use the sections below on the citizen page.
-                </div>
-              )}
+
+            <form onSubmit={handleSaveEdit} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-sm">
+                {!isAdmin && (
+                  <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 font-semibold">
+                    Volunteer access: You can update Phone Number, Caste, Voter Note, TDP Membership Card, and Aadhaar details here.
+                  </div>
+                )}
+
+                <div className="rounded-2xl bg-slate-50/90 border border-slate-200/90 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    Citizen &amp; Contact Details
+                  </div>
               {isAdmin && (
                 <>
                   <div>
@@ -866,10 +880,12 @@ export default function VerifiedCitizenPage({
                   value={editForm.note}
                   onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
                   placeholder="Add voter note, feedback, or follow-up details..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5"
                 />
               </div>
-              <div className="sm:col-span-2 p-4 rounded-xl bg-amber-50/70 border border-[#FFD100] space-y-3">
+              </div>
+
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-[#FFD100] space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs sm:text-sm font-bold text-slate-900">
                     TDP Membership Card / టీడీపీ సభ్యత్వ కార్డు
@@ -915,33 +931,34 @@ export default function VerifiedCitizenPage({
                   </div>
                 </div>
               </div>
-              <div className="sm:col-span-2">
-                <AadhaarUploadFields
-                  epicOrId={resident.epic_id || `#${resident.id}`}
-                  aadhaarNumber={aadhaarNumber}
-                  onAadhaarNumberChange={setAadhaarNumber}
-                  frontPreview={frontPreview}
-                  backPreview={backPreview}
-                  onSelectFile={handleAadhaarFile}
-                />
-              </div>
+              <AadhaarUploadFields
+                epicOrId={resident.epic_id || `#${resident.id}`}
+                aadhaarNumber={aadhaarNumber}
+                onAadhaarNumberChange={setAadhaarNumber}
+                frontPreview={frontPreview}
+                backPreview={backPreview}
+                onSelectFile={handleAadhaarFile}
+              />
               {editError && (
-                <div className="sm:col-span-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-700">
                   {editError}
                 </div>
               )}
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="px-5 py-3.5 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 font-bold cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>

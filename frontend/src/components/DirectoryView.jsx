@@ -553,25 +553,34 @@ export default function DirectoryView({
 
       {/* Add/Edit Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-slate-900">
-                {editingId ? 'Edit Resident' : 'Add New Resident — Ward 24'}
-              </h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="px-5 py-4 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm sm:text-base truncate">
+                  {editingId ? 'Edit Citizen Details' : 'Add New Resident — Ward 24'}
+                </h3>
+                {editingResident && (
+                  <p className="text-[11px] text-[#FFD100] font-mono truncate">
+                    {editingResident.full_name} &bull; {editingResident.epic_id || `#${editingResident.id}`}
+                  </p>
+                )}
+              </div>
               <button
+                type="button"
                 onClick={() => setShowForm(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              {!isAdmin && (
-                <div className="sm:col-span-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 font-medium">
-                  Volunteer access: You can only update Phone Number and Aadhaar Number here (or open the resident to upload Aadhaar photos and retake Face ID).
-                </div>
-              )}
+            <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                {!isAdmin && (
+                  <div className="sm:col-span-2 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 font-semibold">
+                    Volunteer access: You can update Phone Number, Caste, Voter Note, TDP Membership Card, and Aadhaar details here.
+                  </div>
+                )}
               {isAdmin && (
                 <>
                   <div>
@@ -803,18 +812,19 @@ export default function DirectoryView({
                   />
                 </div>
               )}
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+              </div>
+              <div className="px-5 py-3.5 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xs cursor-pointer"
                 >
                   {saving ? 'Saving...' : 'Save Resident'}
                 </button>
