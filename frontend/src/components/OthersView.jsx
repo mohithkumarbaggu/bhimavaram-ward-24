@@ -82,6 +82,7 @@ export default function OthersView({
   const [selectedCategory, setSelectedCategory] = useState(null); // null | 'health' | 'alerts' | 'helplines'
   const [alerts, setAlerts] = useState([]);
   const [healthRequests, setHealthRequests] = useState([]);
+  const [totalWardMembers, setTotalWardMembers] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // New Alert Form (Admin)
@@ -98,15 +99,20 @@ export default function OthersView({
   const [phone, setPhone] = useState('');
   const [serviceType, setServiceType] = useState('Medical Camp / Checkup');
   const [notes, setNotes] = useState('');
+  const [campCompleted, setCampCompleted] = useState(false);
   const [savingHealth, setSavingHealth] = useState(false);
   const [healthSuccess, setHealthSuccess] = useState('');
 
   async function loadServices() {
     setLoading(true);
     try {
-      const res = await api.getWardServices();
+      const [res, statsRes] = await Promise.all([
+        api.getWardServices(),
+        api.getStats().catch(() => null),
+      ]);
       setAlerts(res.alerts || []);
       setHealthRequests(res.health_requests || []);
+      if (statsRes?.total_residents) setTotalWardMembers(statsRes.total_residents);
     } catch {
       setAlerts([]);
       setHealthRequests([]);
@@ -163,11 +169,13 @@ export default function OthersView({
         phone: phone.trim(),
         service_type: serviceType,
         notes: notes.trim(),
+        status: campCompleted ? 'completed' : 'pending',
       });
       setCitizenName('');
       setEpicId('');
       setPhone('');
       setNotes('');
+      setCampCompleted(false);
       setHealthSuccess('Health service request submitted successfully!');
       setTimeout(() => setHealthSuccess(''), 5000);
       await loadServices();
@@ -177,6 +185,24 @@ export default function OthersView({
       setSavingHealth(false);
     }
   }
+
+  async function toggleHealthStatus(reqItem) {
+    const nextStatus = reqItem.status === 'completed' ? 'pending' : 'completed';
+    try {
+      await api.updateHealthRequestStatus(reqItem.id, nextStatus);
+      setHealthRequests((prev) =>
+        prev.map((item) => (item.id === reqItem.id ? { ...item, status: nextStatus } : item))
+      );
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  const completedHealthCount = healthRequests.filter((r) => r.status === 'completed').length;
+  const campCompletionPct =
+    healthRequests.length > 0
+      ? Math.round((completedHealthCount / healthRequests.length) * 100)
+      : 0;
 
   const displayedAlerts = alerts.length > 0 ? alerts : DEFAULT_ALERTS;
 
@@ -484,7 +510,65 @@ export default function OthersView({
 
       {/* HEALTH SERVICES SUBPAGE */}
       {selectedCategory === 'health' && (
-        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div className="space-y-4">
+          {/* Medical Health Service Dashboard */}
+          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                  Ward 24 Medical Camp Overview
+                </p>
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Medical Health Service Dashboard
+                </h3>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
+                {campCompletionPct}% Completed
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500">
+                  Total Members
+                </p>
+                <p className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                  {totalWardMembers || '—'}
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-center">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase text-amber-800">
+                  Camp Enrolled
+                </p>
+                <p className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                  {healthRequests.length}
+                </p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase text-emerald-700">
+                  Camp Completed
+                </p>
+                <p className="text-lg sm:text-2xl font-extrabold text-emerald-800 mt-0.5 tabular-nums">
+                  {completedHealthCount}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+                <span>Medical Camp Progress</span>
+                <span>{completedHealthCount} of {healthRequests.length} members completed</span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full bg-[#138808] rounded-full transition-all"
+                  style={{ width: `${campCompletionPct}%` }}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
               <Stethoscope className="w-5 h-5" />
@@ -546,6 +630,15 @@ export default function OthersView({
               placeholder="Health issue or assistance details..."
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2"
             />
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={campCompleted}
+                onChange={(e) => setCampCompleted(e.target.checked)}
+                className="rounded border-slate-300 text-emerald-600"
+              />
+              Mark as Medical Camp Completed
+            </label>
             <button
               type="submit"
               disabled={savingHealth}
@@ -559,23 +652,39 @@ export default function OthersView({
             <div className="pt-2 border-t border-slate-100 space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                 <Activity className="w-3.5 h-3.5" />
-                Recent Health Requests ({healthRequests.length})
+                Medical Camp &amp; Health Members ({healthRequests.length})
               </p>
-              <div className="max-h-48 overflow-y-auto space-y-1.5">
-                {healthRequests.slice(0, 10).map((r) => (
-                  <div key={r.id} className="text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-slate-900">{r.citizen_name}</span>
-                      {r.epic_id && <span className="ml-1.5 font-mono text-[11px] text-slate-500">({r.epic_id})</span>}
-                      <div className="text-[11px] text-slate-600">{r.service_type}</div>
+              <div className="max-h-56 overflow-y-auto space-y-1.5">
+                {healthRequests.map((r) => {
+                  const done = r.status === 'completed';
+                  return (
+                    <div key={r.id} className="text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900">{r.citizen_name}</span>
+                        {r.epic_id && <span className="ml-1.5 font-mono text-[11px] text-slate-500">({r.epic_id})</span>}
+                        <div className="text-[11px] text-slate-600 truncate">
+                          {r.service_type}{r.phone ? ` · ${r.phone}` : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleHealthStatus(r)}
+                        className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                          done
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-emerald-50'
+                        }`}
+                      >
+                        {done ? 'Completed ✓' : 'Mark Complete'}
+                      </button>
                     </div>
-                    {r.phone && <span className="text-[11px] font-mono text-slate-500">{r.phone}</span>}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
         </section>
+        </div>
       )}
     </div>
   );
