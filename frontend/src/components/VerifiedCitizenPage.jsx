@@ -374,11 +374,11 @@ export default function VerifiedCitizenPage({
         </div>
       </div>
 
-      {/* 4-Tab Bar: Details | Related | Household | Notes */}
+      {/* 4-Tab Bar: Details | Documents | Household | Notes */}
       <div className="grid grid-cols-4 border-b border-slate-200 text-xs sm:text-sm font-bold print:hidden">
         {[
           { id: 'details', label: 'Details' },
-          { id: 'related', label: 'Related' },
+          { id: 'documents', label: 'Documents' },
           { id: 'household', label: 'Household' },
           { id: 'notes', label: 'Notes' },
         ].map((tab) => {
@@ -879,8 +879,125 @@ export default function VerifiedCitizenPage({
         </div>
       )}
 
-      {/* RELATED / HOUSEHOLD TAB */}
-      {(activeSubTab === 'related' || activeSubTab === 'household') && (
+      {/* DOCUMENTS TAB */}
+      {activeSubTab === 'documents' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-[#16686B] text-white px-5 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                <h3 className="text-xs font-extrabold uppercase tracking-wider">
+                  Citizen Documents &amp; Cards
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={openEditModal}
+                className="px-3 py-1 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold cursor-pointer"
+              >
+                Update Documents
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-5">
+              {/* Aadhaar Card Section */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    Aadhaar Card
+                  </h4>
+                  <span className="font-mono text-xs font-bold text-slate-900">
+                    {resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : 'Not added')}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {resident.aadhaar_front_url ? (
+                    <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
+                      <img
+                        src={assetUrl(resident.aadhaar_front_url)}
+                        alt="Aadhaar Front"
+                        className="w-full h-32 object-cover rounded-2xl border border-slate-200"
+                      />
+                      <span className="text-[11px] text-slate-600 font-semibold block mt-1">Aadhaar Front</span>
+                    </a>
+                  ) : (
+                    <div className="h-32 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
+                      No Front Photo
+                    </div>
+                  )}
+                  {resident.aadhaar_back_url ? (
+                    <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
+                      <img
+                        src={assetUrl(resident.aadhaar_back_url)}
+                        alt="Aadhaar Back"
+                        className="w-full h-32 object-cover rounded-2xl border border-slate-200"
+                      />
+                      <span className="text-[11px] text-slate-600 font-semibold block mt-1">Aadhaar Back</span>
+                    </a>
+                  ) : (
+                    <div className="h-32 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
+                      No Back Photo
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* TDP Membership Card Section */}
+              <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    TDP Membership Card
+                  </h4>
+                  <span className="font-mono text-xs font-bold text-slate-900">
+                    {resident.tdp_member_id || 'Not added'}
+                  </span>
+                </div>
+                {resident.tdp_card_url ? (
+                  <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="block max-w-xs">
+                    <img
+                      src={assetUrl(resident.tdp_card_url)}
+                      alt="TDP Membership Card"
+                      className="w-full h-36 object-cover rounded-2xl border-2 border-[#FFD100]"
+                    />
+                  </a>
+                ) : (
+                  <div className="h-24 rounded-2xl bg-amber-50/50 border border-dashed border-amber-300 flex items-center justify-center text-xs text-amber-800">
+                    No TDP Membership Card photo uploaded
+                  </div>
+                )}
+              </div>
+
+              {/* Voter QR Code */}
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                    Digital Voter QR
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                    {resident.epic_id || `ID-${resident.id}`}
+                  </p>
+                  <a
+                    href={assetUrl(`/api/residents/${resident.id}/qr`)}
+                    download={`ward24_qr_${resident.epic_id || resident.id}.png`}
+                    className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-xl bg-[#16686B] text-white text-xs font-bold"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download QR
+                  </a>
+                </div>
+                <img
+                  src={assetUrl(`/api/residents/${resident.id}/qr`)}
+                  alt="Voter QR"
+                  className="w-24 h-24 rounded-xl border border-slate-200 p-1 bg-white shrink-0"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* HOUSEHOLD TAB */}
+      {activeSubTab === 'household' && (
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="bg-[#16686B] text-white px-5 py-3 flex items-center gap-2">
             <Users className="w-4 h-4" />
