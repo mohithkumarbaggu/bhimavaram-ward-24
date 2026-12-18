@@ -123,6 +123,12 @@ function formatResident(r) {
   let metaNote = '';
   let metaTdpId = '';
   let metaTdpCard = '';
+  let metaStar = false;
+  let metaDone = false;
+  let metaTransport = false;
+  let metaPref = '';
+  let metaPamphlet = false;
+  let metaLetter = false;
   const cleanSchemes = [];
   for (const item of rawSchemes) {
     const s = String(item || '');
@@ -130,6 +136,12 @@ function formatResident(r) {
     else if (s.startsWith('__note:')) metaNote = s.slice(7);
     else if (s.startsWith('__tdp_id:')) metaTdpId = s.slice(9);
     else if (s.startsWith('__tdp_card:')) metaTdpCard = s.slice(11);
+    else if (s === '__star:1') metaStar = true;
+    else if (s === '__done:1') metaDone = true;
+    else if (s === '__transport:1') metaTransport = true;
+    else if (s.startsWith('__pref:')) metaPref = s.slice(7);
+    else if (s === '__pamphlet:1') metaPamphlet = true;
+    else if (s === '__letter:1') metaLetter = true;
     else cleanSchemes.push(item);
   }
   return {
@@ -138,6 +150,12 @@ function formatResident(r) {
     note: r.note || metaNote || '',
     tdp_member_id: r.tdp_member_id || metaTdpId || '',
     tdp_card_url: r.tdp_card_url || metaTdpCard || '',
+    is_starred: r.is_starred ?? metaStar,
+    is_done: r.is_done ?? metaDone,
+    transport_required: r.transport_required ?? metaTransport,
+    preference: r.preference || metaPref || '',
+    pamphlet_given: r.pamphlet_given ?? metaPamphlet,
+    letter_delivered: r.letter_delivered ?? metaLetter,
     welfare_schemes: cleanSchemes,
     photo_url:
       r.photo_url ||
@@ -536,8 +554,16 @@ export default async function handler(req, res) {
       const rid = idMatch[1];
       const body = req.body || {};
       const isVolunteer = actorRole === 'volunteer';
+      const voterFlagKeys = [
+        'is_starred',
+        'is_done',
+        'transport_required',
+        'preference',
+        'pamphlet_given',
+        'letter_delivered',
+      ];
       const allowed = isVolunteer
-        ? ['phone', 'aadhaar_number', 'caste', 'note', 'tdp_member_id']
+        ? ['phone', 'aadhaar_number', 'caste', 'note', 'tdp_member_id', ...voterFlagKeys]
         : [
             'full_name',
             'telugu_name',
@@ -558,6 +584,7 @@ export default async function handler(req, res) {
             'street_name',
             'occupation',
             'welfare_schemes',
+            ...voterFlagKeys,
           ];
       const patch = {};
       for (const k of allowed) {
@@ -608,9 +635,67 @@ export default async function handler(req, res) {
       }
 
       async function applyResidentPatch() {
+        const hasFlagUpdate = voterFlagKeys.some((k) => patch[k] !== undefined);
+        const packMetaIntoSchemes = async (targetPatch) => {
+          const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=welfare_schemes&limit=1`);
+          const existingRaw = Array.isArray(ex?.[0]?.welfare_schemes) ? ex[0].welfare_schemes : [];
+          const prevFormatted = formatResident({ welfare_schemes: existingRaw });
+          const baseSchemes = Array.isArray(targetPatch.welfare_schemes)
+            ? targetPatch.welfare_schemes.filter((s) => !String(s).startsWith('__'))
+            : prevFormatted.welfare_schemes;
+
+          const finalCaste = targetPatch.caste !== undefined ? String(targetPatch.caste).trim() : prevFormatted.caste;
+          const finalNote = targetPatch.note !== undefined ? String(targetPatch.note).trim() : prevFormatted.note;
+          const finalTdpId = targetPatch.tdp_member_id !== undefined ? String(targetPatch.tdp_member_id).trim() : prevFormatted.tdp_member_id;
+          const finalTdpCard = targetPatch.tdp_card_url !== undefined ? String(targetPatch.tdp_card_url).trim() : prevFormatted.tdp_card_url;
+          const finalStar = targetPatch.is_starred !== undefined ? Boolean(targetPatch.is_starred) : prevFormatted.is_starred;
+          const finalDone = targetPatch.is_done !== undefined ? Boolean(targetPatch.is_done) : prevFormatted.is_done;
+          const finalTransport = targetPatch.transport_required !== undefined ? Boolean(targetPatch.transport_required) : prevFormatted.transport_required;
+          const finalPref = targetPatch.preference !== undefined ? String(targetPatch.preference || '') : prevFormatted.preference;
+          const finalPamphlet = targetPatch.pamphlet_given !== undefined ? Boolean(targetPatch.pamphlet_given) : prevFormatted.pamphlet_given;
+          const finalLetter = targetPatch.letter_delivered !== undefined ? Boolean(targetPatch.letter_delivered) : prevFormatted.letter_delivered;
+
+          const packed = [...baseSchemes];
+          if (finalCaste) packed.push(`__caste:${finalCaste}`);
+          if (finalNote) packed.push(`__note:${finalNote}`);
+          if (finalTdpId) packed.push(`__tdp_id:${finalTdpId}`);
+          if (finalTdpCard) packed.push(`__tdp_card:${finalTdpCard}`);
+          if (finalStar) packed.push('__star:1');
+          if (finalDone) packed.push('__done:1');
+          if (finalTransport) packed.push('__transport:1');
+          if (finalPref) packed.push(`__pref:${finalPref}`);
+          if (finalPamphlet) packed.push('__pamphlet:1');
+          if (finalLetter) packed.push('__letter:1');
+          return packed;
+        };
+
         if (Object.keys(patch).length === 0) {
           return sbFetch(`/rest/v1/residents?id=eq.${rid}&select=*&limit=1`);
         }
+
+        if (hasFlagUpdate) {
+          const cleanPatch = { ...patch };
+          for (const k of voterFlagKeys) delete cleanPatch[k];
+          cleanPatch.welfare_schemes = await packMetaIntoSchemes(patch);
+          try {
+            return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+              method: 'PATCH',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify(cleanPatch),
+            });
+          } catch (err) {
+            delete cleanPatch.caste;
+            delete cleanPatch.note;
+            delete cleanPatch.tdp_member_id;
+            delete cleanPatch.tdp_card_url;
+            return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
+              method: 'PATCH',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify(cleanPatch),
+            });
+          }
+        }
+
         try {
           return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
             method: 'PATCH',
@@ -630,38 +715,11 @@ export default async function handler(req, res) {
               msg.includes('schema cache'))
           ) {
             const fallbackPatch = { ...patch };
-            const newCaste = fallbackPatch.caste;
-            const newNote = fallbackPatch.note;
-            const newTdpId = fallbackPatch.tdp_member_id;
-            const newTdpCard = fallbackPatch.tdp_card_url;
+            fallbackPatch.welfare_schemes = await packMetaIntoSchemes(patch);
             delete fallbackPatch.caste;
             delete fallbackPatch.note;
             delete fallbackPatch.tdp_member_id;
             delete fallbackPatch.tdp_card_url;
-
-            const { data: ex } = await sbFetch(`/rest/v1/residents?id=eq.${rid}&select=welfare_schemes&limit=1`);
-            const existingRaw = Array.isArray(ex?.[0]?.welfare_schemes) ? ex[0].welfare_schemes : [];
-            const prevFormatted = formatResident({ welfare_schemes: existingRaw });
-            const baseSchemes = Array.isArray(fallbackPatch.welfare_schemes)
-              ? fallbackPatch.welfare_schemes.filter(
-                  (s) =>
-                    !String(s).startsWith('__caste:') &&
-                    !String(s).startsWith('__note:') &&
-                    !String(s).startsWith('__tdp_id:') &&
-                    !String(s).startsWith('__tdp_card:')
-                )
-              : prevFormatted.welfare_schemes;
-
-            const finalCaste = newCaste !== undefined ? String(newCaste).trim() : prevFormatted.caste;
-            const finalNote = newNote !== undefined ? String(newNote).trim() : prevFormatted.note;
-            const finalTdpId = newTdpId !== undefined ? String(newTdpId).trim() : prevFormatted.tdp_member_id;
-            const finalTdpCard = newTdpCard !== undefined ? String(newTdpCard).trim() : prevFormatted.tdp_card_url;
-            const packed = [...baseSchemes];
-            if (finalCaste) packed.push(`__caste:${finalCaste}`);
-            if (finalNote) packed.push(`__note:${finalNote}`);
-            if (finalTdpId) packed.push(`__tdp_id:${finalTdpId}`);
-            if (finalTdpCard) packed.push(`__tdp_card:${finalTdpCard}`);
-            fallbackPatch.welfare_schemes = packed;
 
             return await sbFetch(`/rest/v1/residents?id=eq.${rid}`, {
               method: 'PATCH',

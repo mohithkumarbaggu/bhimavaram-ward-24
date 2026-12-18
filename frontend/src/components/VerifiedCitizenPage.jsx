@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bus,
   Camera,
   CameraOff,
   CheckCircle2,
   Download,
   Edit3,
+  FileText,
+  Filter,
   Home,
   Loader2,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Phone,
   Printer,
   RefreshCw,
-  ShieldCheck,
+  Star,
   SwitchCamera,
+  ThumbsDown,
+  ThumbsUp,
   Upload,
   User,
   Users,
@@ -31,6 +40,17 @@ export default function VerifiedCitizenPage({
   onResidentUpdated,
 }) {
   if (!resident) return null;
+
+  const [activeSubTab, setActiveSubTab] = useState('details'); // 'details' | 'related' | 'household' | 'notes'
+
+  // Send SMS Sheet State
+  const [showSmsSheet, setShowSmsSheet] = useState(false);
+  const [smsPhone, setSmsPhone] = useState(resident.phone || '');
+  const [smsBody, setSmsBody] = useState('');
+
+  // Quick Note Tab State
+  const [quickNote, setQuickNote] = useState(resident.note || '');
+  const [savingNote, setSavingNote] = useState(false);
 
   // Pencil Edit Modal State
   const [editing, setEditing] = useState(false);
@@ -56,8 +76,59 @@ export default function VerifiedCitizenPage({
   const [retakeErr, setRetakeErr] = useState('');
 
   useEffect(() => {
+    setSmsPhone(resident.phone || '');
+    setQuickNote(resident.note || '');
+    setSmsBody(
+      `🙏 ప్రియమైన ${resident.full_name} గారికి నమస్కారం!\n\n` +
+        `🗳️ ఓటరు ఐడి: ${resident.epic_id || `ID-${resident.id}`}\n` +
+        `🏛️ వార్డు: ${resident.ward_no || '24'} | బూత్: ${resident.booth_no || '24/2'} | క్రమసంఖ్య: ${resident.serial_no || '—'}\n` +
+        `📍 పోలింగ్ కేంద్రం: ${resident.polling_station || 'Bhimavaram Ward 24 Polling Station'}\n\n` +
+        `— మన 24వ వార్డు, భీమవరం`
+    );
+  }, [resident.id, resident.full_name, resident.phone]);
+
+  useEffect(() => {
     return () => stopCam();
   }, []);
+
+  async function updateVoterFlags(patch) {
+    try {
+      const updated = await api.updateResident(resident.id, patch);
+      onResidentUpdated?.(updated);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function handleSaveQuickNote(e) {
+    e.preventDefault();
+    setSavingNote(true);
+    try {
+      const updated = await api.updateResident(resident.id, { note: quickNote });
+      onResidentUpdated?.(updated);
+      setSaveSuccessMsg('Note updated successfully!');
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
+  function openWhatsApp() {
+    const digits = String(resident.phone || '').replace(/\D/g, '');
+    const target = digits.length === 10 ? `91${digits}` : digits;
+    const encoded = encodeURIComponent(smsBody);
+    const url = target ? `https://wa.me/${target}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function openMap() {
+    const q = encodeURIComponent(
+      `${resident.door_no || ''} ${resident.street_name || ''} Bhimavaram Ward 24 Andhra Pradesh 534202`.trim()
+    );
+    window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, '_blank', 'noopener,noreferrer');
+  }
 
   function openEditModal() {
     setEditError('');
@@ -209,9 +280,7 @@ export default function VerifiedCitizenPage({
       try {
         const extracted = await extractFaceEmbeddingFromBase64(b64);
         if (extracted.faceDetected && extracted.embedding) emb = extracted.embedding;
-      } catch {
-        // proceed with photo update even if browser model fails
-      }
+      } catch {}
       const res = await api.enrollFaceBase64(resident.id, b64, emb);
       setRetakeMsg('Face photo updated successfully for future scans!');
       if (res.resident) onResidentUpdated?.(res.resident);
@@ -245,9 +314,7 @@ export default function VerifiedCitizenPage({
       try {
         const extracted = await extractFaceEmbeddingFromBase64(b64);
         if (extracted.faceDetected && extracted.embedding) emb = extracted.embedding;
-      } catch {
-        // proceed with photo update even if browser model fails
-      }
+      } catch {}
       const res = await api.enrollFaceBase64(resident.id, b64, emb);
       setRetakeMsg('Face photo updated successfully!');
       if (res.resident) onResidentUpdated?.(res.resident);
@@ -258,38 +325,25 @@ export default function VerifiedCitizenPage({
     }
   }
 
-  const todayStr = new Date()
-    .toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-    .replace(/\//g, '-');
-
-  const genderDisplay =
-    resident.gender === 'Female'
-      ? 'స్త్రీ / Female'
-      : resident.gender === 'Male'
-      ? 'పు / Male'
-      : resident.gender || '—';
-
   const relationText = resident.guardian_name || resident.relation_to_head || '—';
-  const relationLabel = resident.relation_to_head?.startsWith('Husband')
-    ? 'భర్త పేరు / Husband Name'
+  const relationPrefix = resident.relation_to_head?.startsWith('Husband')
+    ? 'Husband'
     : resident.relation_to_head?.startsWith('Mother')
-    ? 'తల్లి పేరు / Mother Name'
-    : 'తండ్రి / సంరక్షకుని పేరు / Guardian Name';
+    ? 'Mother'
+    : 'Son / Guardian';
 
   return (
-    <div className="space-y-5">
-      {/* Top Action Row (Transparent, Left Back + Right Icon-Only Actions) */}
+    <div className="max-w-2xl mx-auto space-y-3.5 pb-6">
+      {/* Top Header Row: Left Back + Name, Right Icon-Only Edit & QR */}
       <div className="flex items-center justify-between gap-2 px-1 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap cursor-pointer transition"
+          className="inline-flex items-center gap-2 min-w-0 text-slate-900 hover:text-slate-700 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Back
+          <ArrowLeft className="w-5 h-5 shrink-0" />
+          <span className="font-extrabold text-sm sm:text-base uppercase truncate">
+            {resident.full_name}
+          </span>
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -300,14 +354,6 @@ export default function VerifiedCitizenPage({
             aria-label="Edit Details"
           >
             <Edit3 className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="p-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white shadow-xs cursor-pointer transition"
-            title="Print / PDF"
-            aria-label="Print / PDF"
-          >
-            <Printer className="w-4 h-4" />
           </button>
           <a
             href={assetUrl(`/api/residents/${resident.id}/qr`)}
@@ -321,9 +367,34 @@ export default function VerifiedCitizenPage({
         </div>
       </div>
 
-      {/* Official Verification Sheet */}
+      {/* 4-Tab Bar: Details | Related | Household | Notes */}
+      <div className="grid grid-cols-4 border-b border-slate-200 text-xs sm:text-sm font-bold print:hidden">
+        {[
+          { id: 'details', label: 'Details' },
+          { id: 'related', label: 'Related' },
+          { id: 'household', label: 'Household' },
+          { id: 'notes', label: 'Notes' },
+        ].map((tab) => {
+          const active = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveSubTab(tab.id)}
+              className={`py-2.5 text-center border-b-2 transition cursor-pointer ${
+                active
+                  ? 'border-[#FFD100] text-amber-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {saveSuccessMsg && (
-        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs print:hidden">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs print:hidden">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             {saveSuccessMsg}
@@ -338,266 +409,343 @@ export default function VerifiedCitizenPage({
         </div>
       )}
 
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden print:border print:shadow-none">
-        {/* Verified Citizen Hero Header */}
-        <div className="bg-[#111827] text-white border-b-4 border-[#FFD100] px-5 py-4 sm:px-7 sm:py-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {resident.photo_url ? (
-              <img
-                src={assetUrl(resident.photo_url)}
-                alt={resident.full_name}
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-[#FFD100] shrink-0 bg-slate-800"
-              />
-            ) : (
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#FFD100] shrink-0">
-                <User className="w-7 h-7" />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-[#FFD100] text-[#111827] font-mono text-[11px] font-extrabold">
-                  {resident.epic_id || `ID-${resident.id}`}
-                </span>
-                <span className="text-[11px] text-slate-300 font-semibold">
-                  Booth {resident.booth_no || '—'} &bull; Door {resident.door_no || '—'}
-                </span>
-              </div>
-              <h2 className="text-base sm:text-xl font-extrabold tracking-tight mt-1 truncate">
-                {resident.full_name}
-              </h2>
-              {resident.telugu_name && (
-                <p className="text-xs text-slate-300 truncate">{resident.telugu_name}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold shrink-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            {confidence !== null ? `${confidence}% Match · ${method}` : method}
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-7 space-y-6">
-          {/* Front & Back Official e-EPIC Card */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* FRONT */}
-            <div className="rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/60 p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between border-b border-amber-200 pb-2 mb-3">
-                <div>
-                  <p className="text-[11px] font-bold text-slate-800">భారత ఎన్నికల సంఘం</p>
-                  <p className="text-[10px] font-extrabold tracking-wider text-slate-700 uppercase">
-                    ELECTION COMMISSION OF INDIA
-                  </p>
-                </div>
-                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-900">
-                  {resident.epic_id || 'NO EPIC'}
-                </span>
-              </div>
-
-              <div className="flex gap-3.5 items-start">
+      {/* DETAILS TAB */}
+      {activeSubTab === 'details' && (
+        <div className="space-y-4">
+          {/* Teal Hero Profile Card */}
+          <div className="bg-[#16686B] text-white rounded-3xl p-5 shadow-md space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 {resident.photo_url ? (
                   <img
                     src={assetUrl(resident.photo_url)}
                     alt={resident.full_name}
-                    className="w-24 h-28 rounded-md object-cover border border-slate-300 bg-white shrink-0"
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white/40 shrink-0 bg-white/10"
                   />
                 ) : (
-                  <div className="w-24 h-28 rounded-md bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
-                    <User className="w-9 h-9" />
+                  <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                    <User className="w-6 h-6 text-white" />
                   </div>
                 )}
-
-                <div className="text-xs space-y-1.5 min-w-0 flex-1">
-                  <div>
-                    <span className="text-[10px] text-slate-500 block">Name / పేరు</span>
-                    <span className="font-bold text-slate-900 text-sm break-words block">
-                      {resident.full_name}
-                    </span>
-                    {resident.telugu_name && resident.telugu_name !== resident.full_name && (
-                      <span className="text-xs text-slate-700 block">{resident.telugu_name}</span>
-                    )}
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-500 block">{relationLabel}</span>
-                    <span className="font-semibold text-slate-800 break-words">
-                      {relationText}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-0.5">
-                    <div>
-                      <span className="text-[10px] text-slate-500 block">Gender / లింగం</span>
-                      <span className="font-semibold text-slate-800">{genderDisplay}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-slate-500 block">Age / వయస్సు</span>
-                      <span className="font-semibold text-slate-800">{resident.age ?? '—'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-3 pt-2 border-t border-amber-200/80 text-center text-[10px] font-semibold text-slate-600">
-                e-Electors Photo Identity Card &bull; e-ఓటరు ఫోటోగుర్తింపు కార్డు
-              </div>
-            </div>
-
-            {/* BACK */}
-            <div className="rounded-lg border-2 border-sky-200 bg-gradient-to-br from-sky-50/50 via-white to-amber-50/50 p-4 flex flex-col justify-between">
-              <div className="flex gap-3.5 items-start">
-                <div className="text-center shrink-0">
-                  <img
-                    src={assetUrl(`/api/residents/${resident.id}/qr`)}
-                    alt="Voter QR"
-                    className="w-28 h-28 rounded-md border border-slate-300 bg-white p-1"
-                  />
-                  <p className="font-mono text-[11px] font-bold text-slate-800 mt-1">
-                    {resident.epic_id || `ID-${resident.id}`}
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-extrabold tracking-wide uppercase truncate">
+                    {resident.full_name}
+                  </h2>
+                  <p className="text-xs text-teal-100 truncate">
+                    {relationPrefix}: {relationText}
                   </p>
                 </div>
-
-                <div className="text-xs space-y-2 flex-1">
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-500 block">
-                      చిరునామా / Address
-                    </span>
-                    <p className="font-semibold text-slate-800 leading-relaxed">
-                      Door No: {resident.door_no || '—'}, {resident.street_name || 'Ward No. 24'},
-                      BHIMAVARAM, WEST GODAVARI, ANDHRA PRADESH - 534202
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-500 block">
-                      Electoral Registration Officer
-                    </span>
-                    <p className="font-semibold text-slate-800">59 - Bhimavaram (Ward 24)</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-500 block">
-                      Verification Date
-                    </span>
-                    <p className="font-mono font-semibold text-slate-800">{todayStr}</p>
-                  </div>
-                </div>
               </div>
 
-              <div className="mt-3 pt-2 border-t border-sky-200/80 flex items-center justify-between text-[10px] text-slate-500">
-                <span>Ward No. {resident.ward_no || '24'} &middot; Bhimavaram</span>
-                <span>Booth {resident.booth_no || '24/2'}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ is_starred: !resident.is_starred })}
+                className="p-1.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
+                title="Star Voter"
+              >
+                <Star
+                  className={`w-5 h-5 ${
+                    resident.is_starred ? 'fill-[#FFD100] text-[#FFD100]' : 'text-white/80'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white">
+                <User className="w-3.5 h-3.5" />
+                {resident.age ? `${resident.age} yrs` : '—'} &middot; {resident.gender || '—'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white">
+                <Home className="w-3.5 h-3.5" />
+                Ward {resident.ward_no || '24'}
+              </span>
+              {confidence !== null && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-400/25 text-emerald-100">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {confidence}% {method}
+                </span>
+              )}
+            </div>
+
+            {/* 4 Circular White Action Buttons: Call, SMS, WhatsApp, Print */}
+            <div className="grid grid-cols-4 gap-2 pt-1 text-center print:hidden">
+              <a
+                href={resident.phone ? `tel:${resident.phone}` : undefined}
+                onClick={(e) => {
+                  if (!resident.phone) {
+                    e.preventDefault();
+                    openEditModal();
+                  }
+                }}
+                className="flex flex-col items-center gap-1.5 group cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-full bg-white text-[#16686B] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                  <Phone className="w-5 h-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-white">Call</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShowSmsSheet(true)}
+                className="flex flex-col items-center gap-1.5 group cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-full bg-white text-[#16686B] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                  <MessageSquare className="w-5 h-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-white">SMS</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={openWhatsApp}
+                className="flex flex-col items-center gap-1.5 group cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-full bg-white text-[#16686B] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                  <MessageCircle className="w-5 h-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-white">WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex flex-col items-center gap-1.5 group cursor-pointer"
+              >
+                <span className="w-12 h-12 rounded-full bg-white text-[#16686B] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                  <Printer className="w-5 h-5" />
+                </span>
+                <span className="text-[11px] font-semibold text-white">Print</span>
+              </button>
             </div>
           </div>
 
-          {/* Complete Official Details Table with Pencil Icon */}
-          <div className="rounded-xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
-                Official Citizen &amp; Electoral Roll Details
-              </h3>
-              <button
-                onClick={openEditModal}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-amber-50 text-slate-800 text-xs font-semibold cursor-pointer print:hidden"
-                title="Edit Details"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                Edit
-              </button>
+          {/* IDENTITY & CONTACT CARD */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-[#16686B] text-white px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider">
+              Identity &amp; Contact
             </div>
-            <div className="divide-y divide-slate-200 text-xs sm:text-sm">
-              <DetailRow label="ఓటరు సంఖ్య / EPIC No." value={resident.epic_id || '—'} mono />
-              <DetailRow label="క్రమసంఖ్య / Serial No." value={resident.serial_no || '—'} />
-              <DetailRow label="పూర్తి పేరు / Full Name" value={resident.full_name} />
-              <DetailRow label="తెలుగు పేరు / Telugu Name" value={resident.telugu_name || '—'} />
-              <DetailRow label={relationLabel} value={relationText} />
-              <DetailRow label="వయస్సు & లింగం / Age & Gender" value={`${resident.age ?? '—'} yrs · ${genderDisplay}`} />
-              <DetailRow label="ఇంటి నెం. / Door No." value={resident.door_no || '—'} />
-              <DetailRow label="వీధి / Locality" value={resident.street_name || 'Bhimavaram Ward 24'} />
+
+            <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 text-center py-3 bg-slate-50/50">
+              <div>
+                <p className="text-[11px] text-slate-500 font-semibold">Ward no</p>
+                <p className="text-base font-extrabold text-slate-900 mt-0.5">{resident.ward_no || '24'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500 font-semibold">Serial no.</p>
+                <p className="text-base font-extrabold text-slate-900 mt-0.5">{resident.serial_no || '—'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-slate-500 font-semibold">Booth no</p>
+                <p className="text-base font-extrabold text-slate-900 mt-0.5">{resident.booth_no || '—'}</p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-100 text-xs sm:text-sm">
+              <DetailRow label="Voter ID (EPIC)" value={resident.epic_id || '—'} mono />
+              <DetailRow label="Mobile" value={resident.phone || '—'} mono />
               <DetailRow
-                label="నియోజకవర్గం / Assembly Constituency"
-                value="59 - Bhimavaram (59 - భీమవరం)"
+                label="Address"
+                value={`${resident.door_no || '—'}${resident.street_name ? `, ${resident.street_name}` : ''}`}
               />
               <DetailRow
-                label="వార్డు & బూత్ నెం. / Ward & Booth"
-                value={`Ward ${resident.ward_no || '24'} · Polling Station ${resident.booth_no || '—'}`}
-              />
-              <DetailRow
-                label="పోలింగ్ కేంద్రం / Polling Station Address"
+                label="Booth address"
                 value={resident.polling_station || 'Bhimavaram Ward 24 Polling Station'}
               />
-              <DetailRow label="ఫోన్ / Phone" value={resident.phone || '—'} />
+              <DetailRow label="Caste / కులం" value={resident.caste || '—'} />
               <DetailRow
-                label="ఆధార్ సంఖ్య / Aadhaar No."
+                label="Aadhaar No."
                 value={resident.aadhaar_number || (resident.aadhaar_last4 ? `XXXX-XXXX-${resident.aadhaar_last4}` : '—')}
                 mono
               />
-              {(resident.aadhaar_front_url || resident.aadhaar_back_url) && (
-                <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
-                  <div className="sm:col-span-5 text-slate-500 font-semibold">
-                    ఆధార్ ఫోటోలు / Aadhaar Photos
-                  </div>
-                  <div className="sm:col-span-7 flex flex-wrap gap-3">
-                    {resident.aadhaar_front_url && (
-                      <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
-                        <img
-                          src={assetUrl(resident.aadhaar_front_url)}
-                          alt="Aadhaar Front"
-                          className="w-36 h-24 object-cover rounded-lg border border-slate-300"
-                        />
-                        <span className="text-[10px] text-slate-500 block mt-0.5">Front</span>
-                      </a>
-                    )}
-                    {resident.aadhaar_back_url && (
-                      <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
-                        <img
-                          src={assetUrl(resident.aadhaar_back_url)}
-                          alt="Aadhaar Back"
-                          className="w-36 h-24 object-cover rounded-lg border border-slate-300"
-                        />
-                        <span className="text-[10px] text-slate-500 block mt-0.5">Back</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-              {resident.household?.ration_card_no && (
-                <DetailRow
-                  label="రేషన్ కార్డ్ / Ration Card"
-                  value={`${resident.household.ration_card_type || 'Card'} · ${resident.household.ration_card_no}`}
-                />
-              )}
-              <DetailRow label="కులం / Caste" value={resident.caste || '—'} />
-              <DetailRow label="గమనిక / Voter Note" value={resident.note || '—'} />
-              <DetailRow
-                label="టీడీపీ సభ్యత్వ కార్డు / TDP Membership ID"
-                value={resident.tdp_member_id || '—'}
-                mono
-              />
-              {resident.tdp_card_url && (
-                <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-center">
-                  <div className="sm:col-span-5 text-slate-500 font-semibold">
-                    టీడీపీ కార్డు ఫోటో / TDP Membership Card
-                  </div>
-                  <div className="sm:col-span-7">
-                    <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="inline-block">
-                      <img
-                        src={assetUrl(resident.tdp_card_url)}
-                        alt="TDP Membership Card"
-                        className="w-44 h-28 object-cover rounded-lg border-2 border-[#FFD100]"
-                      />
-                    </a>
-                  </div>
-                </div>
-              )}
-              {resident.welfare_schemes?.length > 0 && (
-                <DetailRow
-                  label="సంక్షేమ పథకాలు / Welfare Schemes"
-                  value={resident.welfare_schemes.join(', ')}
-                />
-              )}
+              <DetailRow label="TDP Membership ID" value={resident.tdp_member_id || '—'} mono />
+              {resident.note && <DetailRow label="Voter Note" value={resident.note} />}
             </div>
           </div>
 
+          {/* 2x3 Quick Action Grid */}
+          <div className="grid grid-cols-2 gap-2.5 text-xs sm:text-sm font-bold print:hidden">
+            <button
+              type="button"
+              onClick={openEditModal}
+              className="bg-white rounded-2xl border border-slate-200 hover:border-[#FFD100] p-3.5 flex items-center gap-3 text-slate-800 cursor-pointer shadow-xs text-left"
+            >
+              <Filter className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>Edit / Update Details</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openMap}
+              className="bg-white rounded-2xl border border-slate-200 hover:border-[#FFD100] p-3.5 flex items-center gap-3 text-slate-800 cursor-pointer shadow-xs text-left"
+            >
+              <MapPin className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>View on map</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('notes')}
+              className="bg-white rounded-2xl border border-slate-200 hover:border-[#FFD100] p-3.5 flex items-center gap-3 text-slate-800 cursor-pointer shadow-xs text-left"
+            >
+              <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Add note</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => updateVoterFlags({ is_done: !resident.is_done })}
+              className={`rounded-2xl border p-3.5 flex items-center gap-3 cursor-pointer shadow-xs text-left transition ${
+                resident.is_done
+                  ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                  : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-300'
+              }`}
+            >
+              <CheckCircle2 className={`w-4 h-4 shrink-0 ${resident.is_done ? 'text-emerald-600' : 'text-emerald-500'}`} />
+              <span>{resident.is_done ? 'Done ✓' : 'Mark as done'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => updateVoterFlags({ transport_required: !resident.transport_required })}
+              className={`rounded-2xl border p-3.5 flex items-center gap-3 cursor-pointer shadow-xs text-left transition ${
+                resident.transport_required
+                  ? 'bg-amber-50 border-[#FFD100] text-amber-900'
+                  : 'bg-white border-slate-200 text-slate-800 hover:border-amber-300'
+              }`}
+            >
+              <Bus className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{resident.transport_required ? 'Transport Needed ✓' : 'Transport required'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('household')}
+              className="bg-white rounded-2xl border border-slate-200 hover:border-[#FFD100] p-3.5 flex items-center gap-3 text-slate-800 cursor-pointer shadow-xs text-left"
+            >
+              <Users className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>Select for family</span>
+            </button>
+          </div>
+
+          {/* Preference & Delivery Status */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3 print:hidden">
+            <p className="text-xs font-bold text-slate-500">Preference</p>
+            <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ preference: resident.preference === 'favour' ? '' : 'favour' })}
+                className={`py-2.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  resident.preference === 'favour'
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <ThumbsUp className="w-3.5 h-3.5 text-amber-500" />
+                Favour
+              </button>
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ preference: resident.preference === 'other' ? '' : 'other' })}
+                className={`py-2.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  resident.preference === 'other'
+                    ? 'bg-rose-50 border-rose-400 text-rose-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <ThumbsDown className="w-3.5 h-3.5 text-amber-500" />
+                Favour to others
+              </button>
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ preference: resident.preference === 'neutral' ? '' : 'neutral' })}
+                className={`py-2.5 px-2 rounded-2xl border flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                  resident.preference === 'neutral'
+                    ? 'bg-amber-50 border-[#FFD100] text-amber-900'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                Neutral
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ pamphlet_given: !resident.pamphlet_given })}
+                className={`py-2.5 px-3 rounded-2xl border flex items-center gap-2 cursor-pointer transition ${
+                  resident.pamphlet_given
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center text-[11px] font-extrabold">
+                  P
+                </span>
+                <span>Pamphlet given</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => updateVoterFlags({ letter_delivered: !resident.letter_delivered })}
+                className={`py-2.5 px-3 rounded-2xl border flex items-center gap-2 cursor-pointer transition ${
+                  resident.letter_delivered
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center text-[11px] font-extrabold">
+                  L
+                </span>
+                <span>Letter delivered</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Saved Document Photos (Aadhaar + TDP Card) */}
+          {(resident.aadhaar_front_url || resident.aadhaar_back_url || resident.tdp_card_url) && (
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                Uploaded Documents
+              </h4>
+              <div className="flex flex-wrap gap-3">
+                {resident.aadhaar_front_url && (
+                  <a href={assetUrl(resident.aadhaar_front_url)} target="_blank" rel="noreferrer" className="block">
+                    <img
+                      src={assetUrl(resident.aadhaar_front_url)}
+                      alt="Aadhaar Front"
+                      className="w-36 h-24 object-cover rounded-xl border border-slate-300"
+                    />
+                    <span className="text-[10px] text-slate-500 block mt-0.5">Aadhaar Front</span>
+                  </a>
+                )}
+                {resident.aadhaar_back_url && (
+                  <a href={assetUrl(resident.aadhaar_back_url)} target="_blank" rel="noreferrer" className="block">
+                    <img
+                      src={assetUrl(resident.aadhaar_back_url)}
+                      alt="Aadhaar Back"
+                      className="w-36 h-24 object-cover rounded-xl border border-slate-300"
+                    />
+                    <span className="text-[10px] text-slate-500 block mt-0.5">Aadhaar Back</span>
+                  </a>
+                )}
+                {resident.tdp_card_url && (
+                  <a href={assetUrl(resident.tdp_card_url)} target="_blank" rel="noreferrer" className="block">
+                    <img
+                      src={assetUrl(resident.tdp_card_url)}
+                      alt="TDP Card"
+                      className="w-36 h-24 object-cover rounded-xl border-2 border-[#FFD100]"
+                    />
+                    <span className="text-[10px] text-slate-700 font-semibold block mt-0.5">TDP Membership Card</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Face Retake / Photo Update Section */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 print:hidden">
+          <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-3 print:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -605,7 +753,7 @@ export default function VerifiedCitizenPage({
                   Face Retake &amp; Photo Update
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  If Face ID did not match earlier, retake a clear photo now to update this voter&rsquo;s profile.
+                  Retake a clear photo to update this voter&rsquo;s profile.
                 </p>
               </div>
               <span
@@ -651,10 +799,10 @@ export default function VerifiedCitizenPage({
                   <button
                     type="button"
                     onClick={stopCam}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
                   >
                     <CameraOff className="w-4 h-4" />
-                    Cancel
+                    Stop
                   </button>
                 </div>
               </div>
@@ -664,14 +812,14 @@ export default function VerifiedCitizenPage({
                   type="button"
                   onClick={() => startCam()}
                   disabled={retakeBusy}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-[#FFD100] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#111827] hover:bg-black text-[#FFD100] text-xs font-bold cursor-pointer"
                 >
-                  {retakeBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
-                  Retake Face via Camera
+                  <Camera className="w-4 h-4" />
+                  Retake Face Photo
                 </button>
                 <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-semibold cursor-pointer">
                   <Upload className="w-4 h-4" />
-                  Upload Clear Photo
+                  Upload New Photo
                   <input
                     type="file"
                     accept="image/*"
@@ -682,56 +830,154 @@ export default function VerifiedCitizenPage({
               </div>
             )}
 
-            {retakeErr && <p className="text-xs font-semibold text-rose-700">{retakeErr}</p>}
+            {retakeBusy && (
+              <p className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Updating voter photo...
+              </p>
+            )}
             {retakeMsg && (
-              <p className="text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4" />
+              <p className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
                 {retakeMsg}
               </p>
             )}
+            {retakeErr && <p className="text-xs font-semibold text-rose-700">{retakeErr}</p>}
           </div>
+        </div>
+      )}
 
-          {/* Linked Household Members */}
-          {resident.family_members?.length > 0 && (
-            <div className="rounded-xl border border-slate-200 overflow-hidden">
-              <div className="bg-[#111827] text-white px-4 py-2.5 flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#FFD100]" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">
-                  Household / Same Door No. Family Members ({resident.family_members.length})
-                </h3>
-              </div>
-              <div className="divide-y divide-slate-200">
-                {resident.family_members.map((m) => (
-                  <div
-                    key={m.id}
-                    onClick={() => onSelectFamilyMember?.(m.id)}
-                    className="px-4 py-3 flex items-center justify-between text-xs sm:text-sm hover:bg-slate-50 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Home className="w-4 h-4 text-slate-400 shrink-0" />
-                      <div>
-                        <p className="font-bold text-[#111827]">{m.full_name}</p>
-                        <p className="text-xs text-slate-500">
-                          {m.relation_to_head || 'Member'} &middot; {m.age ?? '—'} yrs &middot; {m.gender || '—'}
-                        </p>
-                      </div>
+      {/* RELATED / HOUSEHOLD TAB */}
+      {(activeSubTab === 'related' || activeSubTab === 'household') && (
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-[#16686B] text-white px-5 py-3 flex items-center gap-2">
+            <Users className="w-4 h-4" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider">
+              Household / Family Members ({resident.family_members?.length || 0})
+            </h3>
+          </div>
+          {!resident.family_members || resident.family_members.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              No other family members linked to Door No. {resident.door_no || '—'}.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {resident.family_members.map((m) => (
+                <div
+                  key={m.id}
+                  onClick={() => {
+                    setActiveSubTab('details');
+                    onSelectFamilyMember?.(m.id);
+                  }}
+                  className="px-4 py-3.5 flex items-center justify-between text-xs sm:text-sm hover:bg-slate-50 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <Home className="w-4 h-4 text-[#16686B] shrink-0" />
+                    <div>
+                      <p className="font-bold text-slate-900">{m.full_name}</p>
+                      <p className="text-xs text-slate-500">
+                        {m.relation_to_head || 'Member'} &middot; {m.age ?? '—'} yrs &middot; {m.gender || '—'}
+                      </p>
                     </div>
-                    <span className="font-mono text-xs font-semibold text-slate-600">
-                      {m.epic_id || '—'}
-                    </span>
                   </div>
-                ))}
-              </div>
+                  <span className="font-mono text-xs font-bold text-slate-700">
+                    {m.epic_id || '—'}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </div>
-      </div>
+      )}
+
+      {/* NOTES TAB */}
+      {activeSubTab === 'notes' && (
+        <form onSubmit={handleSaveQuickNote} className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <h3 className="font-extrabold text-slate-900 text-sm">Voter Note / గమనిక</h3>
+          <textarea
+            rows={4}
+            value={quickNote}
+            onChange={(e) => setQuickNote(e.target.value)}
+            placeholder="Write voter note, feedback, or follow-up details..."
+            className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+          />
+          <button
+            type="submit"
+            disabled={savingNote}
+            className="w-full py-2.5 rounded-2xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer"
+          >
+            {savingNote ? 'Saving...' : 'Save Note'}
+          </button>
+        </form>
+      )}
+
+      {/* Send SMS Bottom Sheet */}
+      {showSmsSheet && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 print:hidden"
+          onClick={() => setShowSmsSheet(false)}
+        >
+          <div
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 bg-slate-300 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">Send SMS</h3>
+                <p className="text-xs text-slate-500 uppercase font-semibold">{resident.full_name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSmsSheet(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                Mobile number
+              </label>
+              <input
+                type="tel"
+                value={smsPhone}
+                onChange={(e) => setSmsPhone(e.target.value)}
+                placeholder="Enter 10-digit mobile number"
+                className="w-full rounded-2xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                SMS message
+              </label>
+              <textarea
+                rows={6}
+                maxLength={600}
+                value={smsBody}
+                onChange={(e) => setSmsBody(e.target.value)}
+                className="w-full rounded-2xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm"
+              />
+              <p className="text-right text-[11px] text-slate-400 mt-1">{smsBody.length}/600</p>
+            </div>
+
+            <a
+              href={`sms:${String(smsPhone || '').replace(/\D/g, '')}?body=${encodeURIComponent(smsBody)}`}
+              className="w-full py-3 rounded-2xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-xs transition"
+            >
+              <MessageSquare className="w-4 h-4" />
+              Open SMS
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Pencil Edit Modal */}
       {editing && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 print:hidden">
           <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-            {/* Sticky Charcoal & Gold Header */}
             <div className="px-5 py-4 bg-[#111827] text-white border-b-2 border-[#FFD100] flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h3 className="font-extrabold text-sm sm:text-base truncate">
@@ -762,211 +1008,210 @@ export default function VerifiedCitizenPage({
                   <div className="sm:col-span-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
                     Citizen &amp; Contact Details
                   </div>
-              {isAdmin && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                  {isAdmin && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                        <input
+                          required
+                          value={editForm.full_name}
+                          onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Telugu Name</label>
+                        <input
+                          value={editForm.telugu_name}
+                          onChange={(e) => setEditForm({ ...editForm, telugu_name: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Name</label>
+                        <input
+                          value={editForm.guardian_name}
+                          onChange={(e) => setEditForm({ ...editForm, guardian_name: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                    </>
+                  )}
+                  <div className={!isAdmin ? 'sm:col-span-2' : ''}>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
                     <input
-                      required
-                      value={editForm.full_name}
-                      onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      placeholder="Enter 10-digit mobile number"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
                     />
                   </div>
+                  {isAdmin && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+                        <input
+                          type="number"
+                          value={editForm.age}
+                          onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+                        <select
+                          value={editForm.gender}
+                          onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2 bg-white"
+                        >
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Door No.</label>
+                        <input
+                          value={editForm.door_no}
+                          onChange={(e) => setEditForm({ ...editForm, door_no: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Street / Locality</label>
+                        <input
+                          value={editForm.street_name}
+                          onChange={(e) => setEditForm({ ...editForm, street_name: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">EPIC ID</label>
+                        <input
+                          value={editForm.epic_id}
+                          onChange={(e) => setEditForm({ ...editForm, epic_id: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-600 mb-1">Booth</label>
+                          <input
+                            value={editForm.booth_no}
+                            onChange={(e) => setEditForm({ ...editForm, booth_no: e.target.value })}
+                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-600 mb-1">Serial</label>
+                          <input
+                            value={editForm.serial_no}
+                            onChange={(e) => setEditForm({ ...editForm, serial_no: e.target.value })}
+                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Telugu Name</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Caste / కులం</label>
                     <input
-                      value={editForm.telugu_name}
-                      onChange={(e) => setEditForm({ ...editForm, telugu_name: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                      list="ward24-caste-options"
+                      value={editForm.caste}
+                      onChange={(e) => setEditForm({ ...editForm, caste: e.target.value })}
+                      placeholder="e.g. Kapu, BC-B, SC, OC..."
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2"
+                    />
+                    <datalist id="ward24-caste-options">
+                      <option value="OC" />
+                      <option value="BC-A" />
+                      <option value="BC-B" />
+                      <option value="BC-C" />
+                      <option value="BC-D" />
+                      <option value="BC-E" />
+                      <option value="SC" />
+                      <option value="ST" />
+                      <option value="Kapu" />
+                      <option value="Kamma" />
+                      <option value="Reddy" />
+                      <option value="Raju" />
+                      <option value="Settibalija" />
+                      <option value="Yadava" />
+                    </datalist>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Voter Note / గమనిక</label>
+                    <textarea
+                      rows={2}
+                      value={editForm.note}
+                      onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+                      placeholder="Add voter note, feedback, or follow-up details..."
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Guardian Name</label>
-                    <input
-                      value={editForm.guardian_name}
-                      onChange={(e) => setEditForm({ ...editForm, guardian_name: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    />
-                  </div>
-                </>
-              )}
-              <div className={!isAdmin ? 'sm:col-span-2' : ''}>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
-                <input
-                  value={editForm.phone}
-                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  placeholder="Enter 10-digit mobile number"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-              </div>
-              {isAdmin && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
-                    <input
-                      type="number"
-                      value={editForm.age}
-                      onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
-                    <select
-                      value={editForm.gender}
-                      onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Door No.</label>
-                    <input
-                      value={editForm.door_no}
-                      onChange={(e) => setEditForm({ ...editForm, door_no: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Street / Locality</label>
-                    <input
-                      value={editForm.street_name}
-                      onChange={(e) => setEditForm({ ...editForm, street_name: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">EPIC ID</label>
-                    <input
-                      value={editForm.epic_id}
-                      onChange={(e) => setEditForm({ ...editForm, epic_id: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Booth</label>
-                      <input
-                        value={editForm.booth_no}
-                        onChange={(e) => setEditForm({ ...editForm, booth_no: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Serial</label>
-                      <input
-                        value={editForm.serial_no}
-                        onChange={(e) => setEditForm({ ...editForm, serial_no: e.target.value })}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Caste / కులం</label>
-                <input
-                  list="ward24-caste-options"
-                  value={editForm.caste}
-                  onChange={(e) => setEditForm({ ...editForm, caste: e.target.value })}
-                  placeholder="e.g. Kapu, BC-B, SC, OC..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                />
-                <datalist id="ward24-caste-options">
-                  <option value="OC" />
-                  <option value="BC-A" />
-                  <option value="BC-B" />
-                  <option value="BC-C" />
-                  <option value="BC-D" />
-                  <option value="BC-E" />
-                  <option value="SC" />
-                  <option value="ST" />
-                  <option value="Kapu" />
-                  <option value="Kamma" />
-                  <option value="Reddy" />
-                  <option value="Raju" />
-                  <option value="Settibalija" />
-                  <option value="Yadava" />
-                </datalist>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Voter Note / గమనిక</label>
-                <textarea
-                  rows={2}
-                  value={editForm.note}
-                  onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
-                  placeholder="Add voter note, feedback, or follow-up details..."
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5"
-                />
-              </div>
-              </div>
+                </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-[#FFD100] space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="p-4 rounded-2xl bg-amber-50/70 border border-[#FFD100] space-y-3">
                   <h4 className="text-xs sm:text-sm font-bold text-slate-900">
                     TDP Membership Card / టీడీపీ సభ్యత్వ కార్డు
                   </h4>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      TDP Membership ID
-                    </label>
-                    <input
-                      value={editForm.tdp_member_id}
-                      onChange={(e) => setEditForm({ ...editForm, tdp_member_id: e.target.value })}
-                      placeholder="e.g. TDP-W24-00123"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono"
-                    />
-                  </div>
-                  <div className="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                      <span>TDP Card Photo</span>
-                      <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111827] text-[#FFD100] text-[11px] font-bold cursor-pointer">
-                        <Upload className="w-3 h-3" />
-                        {tdpCardPreview ? 'Change' : 'Upload'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleAadhaarFile('tdp', e.target.files?.[0])}
-                        />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        TDP Membership ID
                       </label>
-                    </div>
-                    {tdpCardPreview ? (
-                      <img
-                        src={tdpCardPreview}
-                        alt="TDP Card"
-                        className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                      <input
+                        value={editForm.tdp_member_id}
+                        onChange={(e) => setEditForm({ ...editForm, tdp_member_id: e.target.value })}
+                        placeholder="e.g. TDP-W24-00123"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono"
                       />
-                    ) : (
-                      <div className="w-full h-16 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-[11px] text-slate-400">
-                        No TDP card photo
+                    </div>
+                    <div className="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>TDP Card Photo</span>
+                        <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#111827] text-[#FFD100] text-[11px] font-bold cursor-pointer">
+                          <Upload className="w-3 h-3" />
+                          {tdpCardPreview ? 'Change' : 'Upload'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleAadhaarFile('tdp', e.target.files?.[0])}
+                          />
+                        </label>
                       </div>
-                    )}
+                      {tdpCardPreview ? (
+                        <img
+                          src={tdpCardPreview}
+                          alt="TDP Card"
+                          className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                        />
+                      ) : (
+                        <div className="w-full h-16 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center text-[11px] text-slate-400">
+                          No TDP card photo
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <AadhaarUploadFields
-                epicOrId={resident.epic_id || `#${resident.id}`}
-                aadhaarNumber={aadhaarNumber}
-                onAadhaarNumberChange={setAadhaarNumber}
-                frontPreview={frontPreview}
-                backPreview={backPreview}
-                onSelectFile={handleAadhaarFile}
-              />
-              {editError && (
-                <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-700">
-                  {editError}
-                </div>
-              )}
+
+                <AadhaarUploadFields
+                  epicOrId={resident.epic_id || `#${resident.id}`}
+                  aadhaarNumber={aadhaarNumber}
+                  onAadhaarNumberChange={setAadhaarNumber}
+                  frontPreview={frontPreview}
+                  backPreview={backPreview}
+                  onSelectFile={handleAadhaarFile}
+                />
+
+                {editError && (
+                  <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-700">
+                    {editError}
+                  </div>
+                )}
               </div>
 
-              {/* Sticky Footer */}
               <div className="px-5 py-3.5 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
@@ -993,9 +1238,9 @@ export default function VerifiedCitizenPage({
 
 function DetailRow({ label, value, mono = false }) {
   return (
-    <div className="px-4 py-2.5 grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-4">
-      <div className="sm:col-span-5 text-slate-500 font-semibold">{label}</div>
-      <div className={`sm:col-span-7 font-bold text-slate-900 ${mono ? 'font-mono' : ''}`}>
+    <div className="px-5 py-2.5 grid grid-cols-12 gap-2 items-center">
+      <div className="col-span-5 text-slate-500 font-medium">{label}</div>
+      <div className={`col-span-7 font-bold text-slate-900 break-words ${mono ? 'font-mono' : ''}`}>
         {value}
       </div>
     </div>
