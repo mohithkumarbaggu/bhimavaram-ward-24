@@ -22,10 +22,12 @@ import {
   Stethoscope,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
 import { fileToBase64 } from './AadhaarSection';
+import WhatsAppGreetingManager from './WhatsAppGreetingManager';
 import {
   MEDICAL_QUESTIONS,
   formatCampDate,
@@ -141,6 +143,7 @@ export default function OthersView({
   const [rxImageB64Draft, setRxImageB64Draft] = useState('');
   const [medicalPhotoLightbox, setMedicalPhotoLightbox] = useState(null);
   const [savingVoterCamp, setSavingVoterCamp] = useState(false);
+  const [shareAlertText, setShareAlertText] = useState('');
 
   async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
     setCampLoading(true);
@@ -684,7 +687,20 @@ export default function OthersView({
                     <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setShareAlertText(
+                          `నమస్కారం {name} గారు! 🙏\n*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[11px] font-bold cursor-pointer shadow-xs"
+                      title="Share Alert to All Members"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      All Members
+                    </button>
                     <button
                       type="button"
                       onClick={() => openWhatsApp('', `*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`)}
@@ -1058,14 +1074,24 @@ export default function OthersView({
               onChange={(e) => setWaMessage(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm"
             />
-            <button
-              type="button"
-              onClick={() => openWhatsApp(waPhone, waMessage)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm cursor-pointer shadow-xs transition"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Send Health Camp Alert via WhatsApp
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => openWhatsApp(waPhone, waMessage)}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm cursor-pointer shadow-xs transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Send to Single / Group
+              </button>
+              <button
+                type="button"
+                onClick={() => setShareAlertText(`నమస్కారం {name} గారు! 🙏\n${waMessage}`)}
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] text-white font-bold text-xs sm:text-sm cursor-pointer shadow-xs transition"
+              >
+                <Users className="w-4 h-4 text-[#25D366]" />
+                Share Alert to All Members
+              </button>
+            </div>
           </div>
             </section>
           )}
@@ -1394,14 +1420,29 @@ export default function OthersView({
                       <h4 className="font-bold text-slate-900 text-sm">{a.title}</h4>
                       <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openWhatsApp('', `*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`)}
-                      className="p-1.5 rounded-lg text-[#128C7E] hover:bg-emerald-50 cursor-pointer shrink-0"
-                      title="Share on WhatsApp"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShareAlertText(
+                            `నమస్కారం {name} గారు! 🙏\n*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-[11px] font-bold cursor-pointer shadow-xs"
+                        title="Share Alert to All Members"
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        All Members
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openWhatsApp('', `*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`)}
+                        className="p-1.5 rounded-lg text-[#128C7E] hover:bg-emerald-50 cursor-pointer"
+                        title="Share on WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1743,6 +1784,31 @@ export default function OthersView({
                   {savingVoterCamp ? 'Saving...' : 'Save & Check ✓'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Share Alert to All Members Page */}
+      {shareAlertText && (
+        <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden">
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setShareAlertText('')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Alerts
+            </button>
+            <span className="text-xs sm:text-sm font-extrabold text-[#075E54] truncate">
+              Share Alert Message to All Members
+            </span>
+            <span className="w-12" />
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 pb-24">
+              <WhatsAppGreetingManager initialMessage={shareAlertText} />
             </div>
           </div>
         </div>

@@ -48,7 +48,7 @@ const GREETING_TEMPLATES = [
 
 const PAGE_SIZE = 50;
 
-export default function WhatsAppGreetingManager() {
+export default function WhatsAppGreetingManager({ initialMessage = '' }) {
   const [contacts, setContacts] = useState([]);
   const [consentLogs, setConsentLogs] = useState([]);
   const [duplicatesRemoved, setDuplicatesRemoved] = useState(0);
@@ -60,7 +60,13 @@ export default function WhatsAppGreetingManager() {
   const [boothFilter, setBoothFilter] = useState('all');
   const [page, setPage] = useState(0);
 
-  const [messageText, setMessageText] = useState(GREETING_TEMPLATES[0].text);
+  const [messageText, setMessageText] = useState(initialMessage || GREETING_TEMPLATES[0].text);
+
+  useEffect(() => {
+    if (initialMessage) {
+      setMessageText(initialMessage);
+    }
+  }, [initialMessage]);
   const [previewMemberId, setPreviewMemberId] = useState('');
   const [savingConsentId, setSavingConsentId] = useState(null);
   const [showConsentLogs, setShowConsentLogs] = useState(false);

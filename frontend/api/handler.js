@@ -333,7 +333,7 @@ export default async function handler(req, res) {
     }
 
     if (pathname === '/api/admin/whatsapp-contacts' && req.method === 'GET') {
-      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      if (!actorRole) return res.status(403).json({ detail: 'Portal access required.' });
 
       function normalizeIndianPhone(raw) {
         let digits = String(raw || '').replace(/\D/g, '');
