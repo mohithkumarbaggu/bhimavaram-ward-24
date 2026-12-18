@@ -283,19 +283,19 @@ export default function VerifiedCitizenPage({
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#111827] hover:bg-[#000000] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer transition"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Scanner
+          Back
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={openEditModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
             title="Edit Citizen Details"
           >
             <Edit3 className="w-4 h-4" />
@@ -303,18 +303,18 @@ export default function VerifiedCitizenPage({
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
           >
             <Printer className="w-4 h-4" />
-            Print / PDF
+            Print
           </button>
           <a
             href={assetUrl(`/api/residents/${resident.id}/qr`)}
             download={`ward24_qr_${resident.epic_id || resident.id}.png`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition"
           >
             <Download className="w-4 h-4" />
-            Save QR
+            QR
           </a>
         </div>
       </div>
@@ -336,23 +336,41 @@ export default function VerifiedCitizenPage({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden print:border print:shadow-none">
-        {/* Verified Status Strip */}
-        <div className="bg-[#FFD100] text-[#111827] border-b-2 border-[#111827] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-[#111827] shrink-0" />
-            <div>
-              <p className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
-                Bhimavaram Municipality &bull; Ward No. 24
-              </p>
-              <h2 className="text-sm sm:text-base font-extrabold tracking-wide uppercase">
-                Verified Citizen &amp; Electoral Record
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden print:border print:shadow-none">
+        {/* Verified Citizen Hero Header */}
+        <div className="bg-[#111827] text-white border-b-4 border-[#FFD100] px-5 py-4 sm:px-7 sm:py-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            {resident.photo_url ? (
+              <img
+                src={assetUrl(resident.photo_url)}
+                alt={resident.full_name}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-[#FFD100] shrink-0 bg-slate-800"
+              />
+            ) : (
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-[#FFD100] shrink-0">
+                <User className="w-7 h-7" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 rounded-md bg-[#FFD100] text-[#111827] font-mono text-[11px] font-extrabold">
+                  {resident.epic_id || `ID-${resident.id}`}
+                </span>
+                <span className="text-[11px] text-slate-300 font-semibold">
+                  Booth {resident.booth_no || '—'} &bull; Door {resident.door_no || '—'}
+                </span>
+              </div>
+              <h2 className="text-base sm:text-xl font-extrabold tracking-tight mt-1 truncate">
+                {resident.full_name}
               </h2>
+              {resident.telugu_name && (
+                <p className="text-xs text-slate-300 truncate">{resident.telugu_name}</p>
+              )}
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#138808] text-white text-xs font-bold">
-            <CheckCircle2 className="w-4 h-4" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold shrink-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             {confidence !== null ? `${confidence}% Match · ${method}` : method}
           </div>
         </div>
