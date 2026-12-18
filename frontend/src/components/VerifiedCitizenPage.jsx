@@ -1475,46 +1475,6 @@ function DetailRow({ label, value, mono = false }) {
       <div className={`col-span-7 font-bold text-slate-900 break-words ${mono ? 'font-mono' : ''}`}>
         {value}
       </div>
-      {/* Full-Screen Photo Lightbox with Back Button */}
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/95 flex flex-col print:hidden"
-          onClick={() => setLightbox(null)}
-        >
-          <div
-            className="px-4 py-3.5 flex items-center justify-between gap-3 bg-black/80 border-b border-white/10"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setLightbox(null)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </button>
-            <span className="text-xs sm:text-sm font-bold text-white truncate">
-              {lightbox.title}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightbox(null)}
-              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
-            <img
-              src={lightbox.src}
-              alt={lightbox.title}
-              onClick={(e) => e.stopPropagation()}
-              className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

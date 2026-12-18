@@ -440,8 +440,54 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         total: Number.isNaN(total) ? (data || []).length : total,
-        items: (data || []).map(formatResident),
+        items: (data || []).map((row) => {
+          const formatted = formatResident(row);
+          delete formatted.face_embedding;
+          return formatted;
+        }),
       });
+    }
+
+    if (pathname === '/api/residents' && req.method === 'POST') {
+      if (actorRole === 'volunteer') {
+        return res.status(403).json({ detail: 'Only Ward Admin can create new residents.' });
+      }
+      const body = req.body || {};
+      const fullName = String(body.full_name || '').trim();
+      if (!fullName) return res.status(400).json({ detail: 'full_name is required' });
+      const digits = String(body.aadhaar_number || '').replace(/\D/g, '').slice(0, 12);
+      const record = {
+        full_name: fullName,
+        telugu_name: String(body.telugu_name || '').trim(),
+        guardian_name: String(body.guardian_name || '').trim(),
+        relation_to_head: String(body.relation_to_head || '').trim(),
+        search_key: phoneticKey(fullName),
+        age: body.age ? parseInt(body.age, 10) : null,
+        gender: String(body.gender || 'Male').trim(),
+        phone: String(body.phone || '').trim(),
+        aadhaar_number: digits,
+        aadhaar_last4: digits.length >= 4 ? digits.slice(-4) : String(body.aadhaar_last4 || '').slice(-4),
+        epic_id: String(body.epic_id || '').trim().toUpperCase(),
+        booth_no: String(body.booth_no || '').trim(),
+        serial_no: String(body.serial_no || '').trim(),
+        polling_station: String(body.polling_station || '').trim(),
+        door_no: String(body.door_no || '').trim(),
+        street_name: String(body.street_name || '').trim(),
+        ward_no: '24',
+        occupation: String(body.occupation || '').trim(),
+        caste: String(body.caste || '').trim(),
+        note: String(body.note || '').trim(),
+        tdp_member_id: String(body.tdp_member_id || '').trim(),
+        welfare_schemes: Array.isArray(body.welfare_schemes) ? body.welfare_schemes : [],
+      };
+      const created = await sbFetch('/rest/v1/residents', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(record),
+      });
+      const r = created?.data?.[0];
+      await logActivity(actorName, actorRole || 'admin', 'RESIDENT_CREATED', `Added resident ${fullName}`);
+      return res.status(201).json(formatResident(r));
     }
 
     // 6. Resident QR PNG
@@ -740,6 +786,16 @@ export default async function handler(req, res) {
       return res.status(200).json(formatResident(r));
     }
 
+    if (idMatch && req.method === 'DELETE') {
+      if (actorRole === 'volunteer') {
+        return res.status(403).json({ detail: 'Only Ward Admin can delete residents.' });
+      }
+      const rid = idMatch[1];
+      await sbFetch(`/rest/v1/residents?id=eq.${rid}`, { method: 'DELETE' });
+      await logActivity(actorName, actorRole || 'admin', 'RESIDENT_DELETED', `Deleted resident #${rid}`);
+      return res.status(200).json({ ok: true });
+    }
+
     // 7b. Resident Face Retake / Photo Update (JSON { image_base64 })
     const enrollMatch = pathname.match(/^\/api\/residents\/(\d+)\/enroll-face$/);
     if (enrollMatch && req.method === 'POST') {
@@ -865,6 +921,33 @@ export default async function handler(req, res) {
       const cr = headers.get('content-range') || '0/0';
       const total = parseInt(cr.split('/')[1] || String((data || []).length), 10);
       return res.status(200).json({ total: Number.isNaN(total) ? 0 : total, items: data || [] });
+    }
+
+    if (pathname === '/api/households' && req.method === 'POST') {
+      if (actorRole === 'volunteer') {
+        return res.status(403).json({ detail: 'Only Ward Admin can create households.' });
+      }
+      const body = req.body || {};
+      const doorNo = String(body.door_no || '').trim();
+      if (!doorNo) return res.status(400).json({ detail: 'door_no is required' });
+      const record = {
+        household_code: String(body.household_code || `BVRM-W24-${Date.now()}`).trim(),
+        door_no: doorNo,
+        street_name: String(body.street_name || '').trim(),
+        locality: String(body.locality || 'Bhimavaram Ward 24').trim(),
+        ward_no: '24',
+        ration_card_no: String(body.ration_card_no || '').trim(),
+        ration_card_type: String(body.ration_card_type || '').trim(),
+        welfare_schemes: Array.isArray(body.welfare_schemes) ? body.welfare_schemes : [],
+        notes: String(body.notes || '').trim(),
+      };
+      const created = await sbFetch('/rest/v1/households', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(record),
+      });
+      await logActivity(actorName, actorRole || 'admin', 'HOUSEHOLD_CREATED', `Added household ${doorNo}`);
+      return res.status(201).json(created?.data?.[0] || record);
     }
 
     // 9b. Ward Alerts & Health Services (dedicated tables with activity_logs fallback)
