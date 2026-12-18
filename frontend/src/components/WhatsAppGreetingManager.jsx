@@ -156,6 +156,13 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
     return `https://wa.me/${contact.wa_digits}?text=${encodeURIComponent(text)}`;
   }
 
+  function buildMultiWaUrl() {
+    const targetList = selectedOptedInContacts.length > 0 ? selectedOptedInContacts : optedInContacts;
+    const digits = targetList.map((c) => c.wa_digits).filter(Boolean).join(',');
+    const text = personalizeMessage('Citizen');
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  }
+
   const filteredOptedIn = useMemo(
     () => filteredContacts.filter((c) => c.opted_in),
     [filteredContacts]
@@ -521,6 +528,22 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
               >
                 <Send className="w-4 h-4" />
                 1-Click Share to Broadcast / Group ({optedInContacts.length} Members)
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </a>
+
+              <a
+                href={buildMultiWaUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs sm:text-sm font-extrabold shadow-xs transition"
+                title="Opens wa.me/91...,91...?text=..."
+              >
+                <Users className="w-4 h-4" />
+                Multi-Number wa.me Link (
+                {selectedOptedInContacts.length > 0
+                  ? `${selectedOptedInContacts.length} Selected`
+                  : `All ${optedInContacts.length}`}
+                )
                 <ExternalLink className="w-3.5 h-3.5 opacity-80" />
               </a>
 
