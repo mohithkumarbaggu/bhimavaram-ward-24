@@ -8,11 +8,15 @@ import {
   History,
   Info,
   MessageCircle,
+  Pause,
+  Play,
   RefreshCw,
   Search,
   Send,
   ShieldCheck,
+  SkipForward,
   Sparkles,
+  Square,
   UserCheck,
   UserX,
   Users,
@@ -60,6 +64,12 @@ export default function WhatsAppGreetingManager() {
   const [previewMemberId, setPreviewMemberId] = useState('');
   const [savingConsentId, setSavingConsentId] = useState(null);
   const [showConsentLogs, setShowConsentLogs] = useState(false);
+
+  // Member Selection & Sequential Messaging Queue
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [queue, setQueue] = useState([]);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [queuePaused, setQueuePaused] = useState(false);
 
   async function loadContacts() {
     setLoading(true);
@@ -137,6 +147,118 @@ export default function WhatsAppGreetingManager() {
     const text = personalizeMessage(contact.full_name);
     return `https://wa.me/${contact.wa_digits}?text=${encodeURIComponent(text)}`;
   }
+
+  const filteredOptedIn = useMemo(
+    () => filteredContacts.filter((c) => c.opted_in),
+    [filteredContacts]
+  );
+
+  const allFilteredSelected =
+    filteredOptedIn.length > 0 && filteredOptedIn.every((c) => selectedIds.has(c.id));
+
+  const selectedOptedInContacts = useMemo(
+    () => contacts.filter((c) => c.opted_in && selectedIds.has(c.id)),
+    [contacts, selectedIds]
+  );
+
+  function toggleSelectMember(contact) {
+    if (!contact.opted_in) return;
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(contact.id)) next.delete(contact.id);
+      else next.add(contact.id);
+      return next;
+    });
+  }
+
+  function handleSelectAllFiltered() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        filteredOptedIn.forEach((c) => next.delete(c.id));
+      } else {
+        filteredOptedIn.forEach((c) => next.add(c.id));
+      }
+      return next;
+    });
+  }
+
+  function openWhatsAppForRecipient(recipient) {
+    if (!recipient) return;
+    window.open(buildPersonalWaUrl(recipient), '_blank', 'noopener,noreferrer');
+  }
+
+  function handleStartMessaging() {
+    if (selectedOptedInContacts.length === 0) {
+      alert('Please select at least one opted-in member first.');
+      return;
+    }
+    if (!messageText.trim()) {
+      alert('Please enter a greeting message first.');
+      return;
+    }
+    const initialQueue = selectedOptedInContacts.map((c, idx) => ({
+      ...c,
+      queueStatus: idx === 0 ? 'opened' : 'pending',
+    }));
+    setQueue(initialQueue);
+    setQueueIndex(0);
+    setQueuePaused(false);
+    openWhatsAppForRecipient(initialQueue[0]);
+  }
+
+  function handleNextMember() {
+    if (queuePaused) return;
+    const nextIdx = queueIndex + 1;
+    setQueue((prev) =>
+      prev.map((item, idx) => {
+        if (idx === queueIndex && item.queueStatus === 'pending') {
+          return { ...item, queueStatus: 'opened' };
+        }
+        if (idx === nextIdx) {
+          return { ...item, queueStatus: 'opened' };
+        }
+        return item;
+      })
+    );
+    setQueueIndex(nextIdx);
+    if (nextIdx < queue.length) {
+      openWhatsAppForRecipient(queue[nextIdx]);
+    }
+  }
+
+  function handleSkipMember() {
+    if (queuePaused) return;
+    const nextIdx = queueIndex + 1;
+    setQueue((prev) =>
+      prev.map((item, idx) => {
+        if (idx === queueIndex) return { ...item, queueStatus: 'skipped' };
+        if (idx === nextIdx) return { ...item, queueStatus: 'opened' };
+        return item;
+      })
+    );
+    setQueueIndex(nextIdx);
+    if (nextIdx < queue.length) {
+      openWhatsAppForRecipient(queue[nextIdx]);
+    }
+  }
+
+  function handleTogglePauseQueue() {
+    setQueuePaused((p) => !p);
+  }
+
+  function handleStopQueue() {
+    setQueue([]);
+    setQueueIndex(0);
+    setQueuePaused(false);
+  }
+
+  const queueOpenedCount = queue.filter((q) => q.queueStatus === 'opened').length;
+  const queueSkippedCount = queue.filter((q) => q.queueStatus === 'skipped').length;
+  const queuePendingList = queue.filter((q) => q.queueStatus === 'pending');
+  const queueProcessedCount = queueOpenedCount + queueSkippedCount;
+  const queueProgressPct = queue.length > 0 ? Math.round((queueProcessedCount / queue.length) * 100) : 0;
+  const currentRecipient = queueIndex < queue.length ? queue[queueIndex] : null;
 
   async function handleToggleConsent(contact) {
     const nextOptedIn = !contact.opted_in;
@@ -357,8 +479,18 @@ export default function WhatsAppGreetingManager() {
             />
           </div>
 
-          {/* Action Buttons: Share via wa.me + CSV + VCF */}
+          {/* Action Buttons: Start Messaging Queue + Share via wa.me + CSV + VCF */}
           <div className="pt-1 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleStartMessaging}
+              disabled={selectedOptedInContacts.length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#075E54] hover:bg-[#064e46] disabled:opacity-45 text-white text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
+            >
+              <Play className="w-4 h-4 text-[#25D366]" />
+              Start Messaging ({selectedOptedInContacts.length} Selected)
+            </button>
+
             <a
               href={buildWaShareUrl()}
               target="_blank"
@@ -442,26 +574,197 @@ export default function WhatsAppGreetingManager() {
         </section>
       </div>
 
-      {/* Member Directory with Individual Personalized WhatsApp Buttons & Consent Controls */}
+      {/* Sequential Messaging Queue Panel */}
+      {queue.length > 0 && (
+        <section className="bg-white rounded-3xl border-2 border-[#25D366] shadow-md overflow-hidden">
+          <div className="bg-[#075E54] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                Sequential WhatsApp Messaging Queue
+              </h3>
+              <p className="text-[11px] text-emerald-100 mt-0.5">
+                {queueProcessedCount} of {queue.length} processed ({queueOpenedCount} opened in WhatsApp &bull;{' '}
+                {queueSkippedCount} skipped &bull; {queuePendingList.length} pending)
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTogglePauseQueue}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  queuePaused
+                    ? 'bg-[#25D366] text-white hover:bg-[#1ebe5d]'
+                    : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                }`}
+              >
+                {queuePaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                {queuePaused ? 'Resume' : 'Pause'}
+              </button>
+              <button
+                type="button"
+                onClick={handleStopQueue}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer transition"
+              >
+                <Square className="w-3.5 h-3.5" />
+                End Queue
+              </button>
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="h-2 w-full bg-emerald-100">
+            <div
+              className="h-full bg-[#25D366] transition-all duration-300"
+              style={{ width: `${queueProgressPct}%` }}
+            />
+          </div>
+
+          <div className="p-5 space-y-4">
+            {currentRecipient ? (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#128C7E]">
+                      Current Recipient ({queueIndex + 1} of {queue.length})
+                      {queuePaused ? ' — PAUSED' : ''}
+                    </span>
+                    <h4 className="text-base font-extrabold text-slate-900">
+                      {currentRecipient.full_name}
+                      {currentRecipient.telugu_name ? ` (${currentRecipient.telugu_name})` : ''}
+                    </h4>
+                    <p className="text-xs text-slate-600 font-mono">
+                      {currentRecipient.phone_e164}
+                      {currentRecipient.epic_id ? ` · ${currentRecipient.epic_id}` : ''}
+                      {currentRecipient.booth_no ? ` · Booth ${currentRecipient.booth_no}` : ''}
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-[#075E54] text-[11px] font-bold">
+                    {currentRecipient.queueStatus === 'opened' ? 'Opened in WhatsApp' : 'Pending'}
+                  </span>
+                </div>
+
+                <div className="rounded-xl bg-[#DCF8C6] border border-emerald-200 p-3 text-xs text-slate-900 whitespace-pre-wrap">
+                  {personalizeMessage(currentRecipient.full_name)}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={queuePaused}
+                    onClick={() => openWhatsAppForRecipient(currentRecipient)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 disabled:opacity-45 text-[#075E54] text-xs font-bold cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Re-open in WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    disabled={queuePaused}
+                    onClick={handleSkipMember}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-45 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" />
+                    Skip Member
+                  </button>
+                  <button
+                    type="button"
+                    disabled={queuePaused}
+                    onClick={handleNextMember}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] disabled:opacity-45 text-white text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer ml-auto"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {queueIndex + 1 < queue.length ? 'Next Member →' : 'Finish Queue ✓'}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-500">
+                  Send the prefilled message inside WhatsApp, then return here and click <strong>Next Member</strong>.
+                  Messages are marked as <em>Opened in WhatsApp</em> (not delivered, since WhatsApp does not provide delivery confirmation).
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-1">
+                <p className="text-sm font-extrabold text-[#075E54]">
+                  Queue Completed ({queueOpenedCount} opened in WhatsApp, {queueSkippedCount} skipped)
+                </p>
+                <p className="text-xs text-slate-600">
+                  You can select another batch of members or click End Queue to close this panel.
+                </p>
+              </div>
+            )}
+
+            {/* Pending Recipients Preview */}
+            {queuePendingList.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Pending Recipients ({queuePendingList.length})
+                </p>
+                <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                  {queuePendingList.map((p) => (
+                    <div key={p.id} className="px-3 py-1.5 flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800 truncate">{p.full_name}</span>
+                      <span className="font-mono text-slate-500 shrink-0">{p.phone_e164}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Member Directory with Selection Checkboxes, Select All & Consent Controls */}
       <section className="bg-white rounded-3xl border border-emerald-200/80 shadow-xs overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                Registered Members ({filteredContacts.length} matching)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Send individual personalized greetings or manage opt-out consent records
-              </p>
+            <div className="flex items-center gap-3">
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#075E54] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allFilteredSelected}
+                  onChange={handleSelectAllFiltered}
+                  className="w-4 h-4 rounded border-emerald-400 text-[#128C7E] cursor-pointer"
+                />
+                Select All ({filteredOptedIn.length})
+              </label>
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                  Registered Members ({filteredContacts.length} matching)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {selectedOptedInContacts.length} opted-in selected &bull; Mobile numbers used directly without saving contacts
+                </p>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowConsentLogs((s) => !s)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-            >
-              <History className="w-3.5 h-3.5" />
-              Consent &amp; Opt-Out Logs ({consentLogs.length})
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedOptedInContacts.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIds(new Set())}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    Clear ({selectedOptedInContacts.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStartMessaging}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-extrabold shadow-xs cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    Start Messaging
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowConsentLogs((s) => !s)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                <History className="w-3.5 h-3.5" />
+                Consent Logs ({consentLogs.length})
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -542,7 +845,16 @@ export default function WhatsAppGreetingManager() {
                 key={c.id}
                 className="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-emerald-50/30 transition"
               >
-                <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-3 min-w-0 flex-1">
+                  <input
+                    type="checkbox"
+                    checked={c.opted_in && selectedIds.has(c.id)}
+                    disabled={!c.opted_in}
+                    onChange={() => toggleSelectMember(c)}
+                    className="mt-1 w-4 h-4 rounded border-slate-300 text-[#128C7E] cursor-pointer disabled:opacity-35 shrink-0"
+                    title={c.opted_in ? 'Select for sequential greeting queue' : 'Opted-out members cannot be selected'}
+                  />
+                  <div className="min-w-0 flex-1">
                   <div className="flex items-center flex-wrap gap-2">
                     <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
                       {c.full_name}
@@ -567,6 +879,7 @@ export default function WhatsAppGreetingManager() {
                     {c.booth_no ? ` · Booth ${c.booth_no}` : ''}
                     {c.door_no ? ` · Door ${c.door_no}` : ''}
                   </p>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -633,3 +946,4 @@ export default function WhatsAppGreetingManager() {
     </div>
   );
 }
+
