@@ -331,82 +331,94 @@ export default function DirectoryView({
       )}
 
       {/* Search & Filters */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by name, guardian, door no, street, phone, or EPIC ID..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
-          <select
-            value={gender}
-            onChange={(e) => setGender(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
-          >
-            <option value="">All Genders</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-            <option value="Other">Other</option>
-          </select>
-
-          <select
-            value={faceFilter}
-            onChange={(e) => setFaceFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
-          >
-            <option value="">All Face Status</option>
-            <option value="enrolled">Face Enrolled</option>
-            <option value="pending">Not Enrolled</option>
-          </select>
-
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-[#16686B] text-white px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider truncate">
+              Ward 24 Voters Directory
+            </h2>
+            <p className="text-[11px] text-teal-100">
+              {total} total records
+            </p>
+          </div>
           {isAdmin && (
             <button
               onClick={openCreate}
-              className="col-span-2 sm:ml-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs transition cursor-pointer shrink-0"
             >
-              <Plus className="w-4 h-4" />
-              Add Resident
+              <Plus className="w-3.5 h-3.5" />
+              Add Voter
             </button>
           )}
         </div>
 
-        {/* Details Status Filter Pills */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
-          {[
-            { id: '', label: 'All Voters' },
-            { id: 'verified', label: 'Verified Details' },
-            { id: 'pending', label: 'Pending Details' },
-          ].map((opt) => (
-            <button
-              key={opt.id || 'all'}
-              type="button"
-              onClick={() => setDetailsFilter(opt.id)}
-              className={`py-2 px-2 rounded-xl transition cursor-pointer truncate ${
-                detailsFilter === opt.id
-                  ? 'bg-[#111827] text-[#FFD100] shadow-xs'
-                  : 'text-slate-600 hover:bg-white/70'
-              }`}
+        <div className="p-4 sm:p-5 space-y-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#16686B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by name, guardian, door no, street, phone, or EPIC ID..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16686B]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <select
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#16686B]"
             >
-              {opt.label}
-            </button>
-          ))}
+              <option value="">All Genders</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <select
+              value={faceFilter}
+              onChange={(e) => setFaceFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#16686B]"
+            >
+              <option value="">All Face Status</option>
+              <option value="enrolled">Face Enrolled</option>
+              <option value="pending">Not Enrolled</option>
+            </select>
+          </div>
+
+          {/* Details Status Filter Pills */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
+            {[
+              { id: '', label: 'All Voters' },
+              { id: 'verified', label: 'Verified Details' },
+              { id: 'pending', label: 'Pending Details' },
+            ].map((opt) => (
+              <button
+                key={opt.id || 'all'}
+                type="button"
+                onClick={() => setDetailsFilter(opt.id)}
+                className={`py-2 px-2 rounded-xl transition cursor-pointer truncate ${
+                  detailsFilter === opt.id
+                    ? 'bg-[#16686B] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white/70'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Table (Desktop) & Cards (Mobile) */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
-          <span>Showing <strong className="text-slate-900">{residents.length}</strong> of <strong className="text-slate-900">{total}</strong> Ward 24 records</span>
+        <div className="px-4 sm:px-5 py-2.5 bg-teal-50/60 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span>Showing <strong className="text-[#16686B]">{residents.length}</strong> of <strong className="text-slate-900">{total}</strong> Ward 24 voters</span>
         </div>
 
         {/* Mobile Citizen Cards */}
-        <div className="sm:hidden divide-y divide-slate-200">
+        <div className="sm:hidden divide-y divide-slate-100">
           {loading ? (
             <div className="p-8 text-center text-slate-400 text-sm">Loading residents...</div>
           ) : residents.length === 0 ? (
@@ -416,23 +428,23 @@ export default function DirectoryView({
               <div
                 key={r.id}
                 onClick={() => openDetail(r.id)}
-                className="p-3.5 flex items-center gap-3 active:bg-slate-50 cursor-pointer"
+                className="p-3.5 flex items-center gap-3 active:bg-teal-50/40 cursor-pointer"
               >
                 {r.photo_url ? (
                   <img
                     src={assetUrl(r.photo_url)}
                     alt=""
                     loading="lazy"
-                    className="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0"
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-[#16686B]/25 shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400 shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#16686B]/10 flex items-center justify-center text-[#16686B] shrink-0">
                     <User className="w-6 h-6" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-slate-900 text-sm truncate">{r.full_name}</p>
+                    <p className="font-extrabold text-slate-900 text-sm truncate uppercase">{r.full_name}</p>
                     <span
                       className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         isDetailsVerified(r)
@@ -443,11 +455,18 @@ export default function DirectoryView({
                       {isDetailsVerified(r) ? 'Verified' : 'Pending'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-0.5 truncate">
-                    EPIC: <span className="font-mono font-semibold text-[#111827]">{r.epic_id || '—'}</span> &middot; Door {r.door_no || '—'}
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    {r.age ? `${r.age} yrs` : '—'} &middot; {r.gender || '—'} &middot; Booth {r.booth_no || '24/2'}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span className="px-2 py-0.5 rounded-md bg-[#16686B]/10 text-[#16686B] font-mono text-[11px] font-bold">
+                      {r.epic_id || `ID-${r.id}`}
+                    </span>
+                    <span className="text-[11px] text-slate-600 font-medium">
+                      Door {r.door_no || '—'} &middot; Booth {r.booth_no || '24/2'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {r.age ? `${r.age} yrs` : '—'} &middot; {r.gender || '—'}
+                    {r.serial_no ? ` · Sl ${r.serial_no}` : ''}
+                    {r.phone ? ` · ${r.phone}` : ''}
                   </p>
                 </div>
               </div>
@@ -458,7 +477,7 @@ export default function DirectoryView({
         <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#111827] text-white text-xs uppercase tracking-wider">
+              <tr className="bg-[#16686B] text-white text-xs uppercase tracking-wider">
                 <th className="py-3 px-4 font-semibold">Resident</th>
                 <th className="py-3 px-4 font-semibold">Door No. &amp; Street</th>
                 <th className="py-3 px-4 font-semibold">Voter / EPIC</th>
@@ -581,7 +600,7 @@ export default function DirectoryView({
               <button
                 onClick={() => setPage((p) => ((p + 1) * PAGE_SIZE < total ? p + 1 : p))}
                 disabled={(page + 1) * PAGE_SIZE >= total}
-                className="px-3 py-1.5 rounded bg-[#111827] hover:bg-[#000000] disabled:opacity-40 text-white font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#16686B] hover:bg-[#125558] disabled:opacity-40 text-white font-semibold cursor-pointer"
               >
                 Next
               </button>
