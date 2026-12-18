@@ -21,9 +21,11 @@ import {
   Shield,
   Stethoscope,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { api, assetUrl } from '../api';
+import { fileToBase64 } from './AadhaarSection';
 import {
   MEDICAL_QUESTIONS,
   formatCampDate,
@@ -135,6 +137,8 @@ export default function OthersView({
   const [questionsDraft, setQuestionsDraft] = useState({});
   const [problemDraft, setProblemDraft] = useState('');
   const [rxModalDraft, setRxModalDraft] = useState('');
+  const [rxImageUrlDraft, setRxImageUrlDraft] = useState('');
+  const [rxImageB64Draft, setRxImageB64Draft] = useState('');
   const [savingVoterCamp, setSavingVoterCamp] = useState(false);
 
   async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
@@ -187,6 +191,18 @@ export default function OthersView({
     setQuestionsDraft(parsed.questions || {});
     setProblemDraft(parsed.problems || '');
     setRxModalDraft(existing?.prescription || '');
+    setRxImageUrlDraft(parsed.prescriptionUrl || '');
+    setRxImageB64Draft('');
+  }
+
+  async function handlePrescriptionFileChange(file) {
+    if (!file) return;
+    try {
+      const b64 = await fileToBase64(file);
+      setRxImageB64Draft(b64);
+    } catch {
+      alert('Failed to read prescription image.');
+    }
   }
 
   async function handleSaveMedicalModal(nextStatus) {
@@ -199,13 +215,20 @@ export default function OthersView({
         campDate: campDateDraft,
         questions: questionsDraft,
         problems: problemDraft,
+        prescriptionUrl: rxImageUrlDraft,
       });
       const rxText = rxModalDraft.trim();
       const existingDate = existing ? parseHealthRecord(existing).campDate : '';
       const isSameCampDate = existing && (!existingDate || existingDate === campDateDraft);
 
       if (isSameCampDate) {
-        await api.updateHealthRequestStatus(existing.id, nextStatus, serializedNotes, rxText);
+        await api.updateHealthRequestStatus(
+          existing.id,
+          nextStatus,
+          serializedNotes,
+          rxText,
+          rxImageB64Draft || undefined
+        );
       } else {
         await api.createHealthRequest({
           resident_id: v.id,
@@ -215,6 +238,7 @@ export default function OthersView({
           service_type: `Medical Camp (${campDateDraft})`,
           notes: serializedNotes,
           prescription: rxText,
+          ...(rxImageB64Draft ? { prescription_image_base64: rxImageB64Draft } : {}),
           status: nextStatus,
         });
       }
@@ -1530,6 +1554,20 @@ export default function OthersView({
                             {h.prescription && (
                               <p className="text-sky-800 font-semibold">Rx: {h.prescription}</p>
                             )}
+                            {hp.prescriptionUrl && (
+                              <a
+                                href={assetUrl(hp.prescriptionUrl)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block mt-1"
+                              >
+                                <img
+                                  src={assetUrl(hp.prescriptionUrl)}
+                                  alt="Uploaded Prescription"
+                                  className="w-24 h-20 object-cover rounded-xl border border-slate-200 hover:opacity-90"
+                                />
+                              </a>
+                            )}
                           </div>
                         );
                       })}
@@ -1615,6 +1653,44 @@ export default function OthersView({
                     placeholder="Enter prescribed medicines, dosage, or follow-up advice..."
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+                    Manual Prescription Upload (Photo / Paper)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#16686B] text-xs font-bold cursor-pointer transition">
+                      <Upload className="w-4 h-4" />
+                      {rxImageB64Draft || rxImageUrlDraft ? 'Change Prescription Photo' : 'Upload Prescription Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handlePrescriptionFileChange(e.target.files?.[0])}
+                      />
+                    </label>
+                    {(rxImageB64Draft || rxImageUrlDraft) && (
+                      <div className="relative inline-block">
+                        <img
+                          src={rxImageB64Draft || assetUrl(rxImageUrlDraft)}
+                          alt="Prescription Preview"
+                          className="w-20 h-16 object-cover rounded-xl border-2 border-[#16686B]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRxImageB64Draft('');
+                            setRxImageUrlDraft('');
+                          }}
+                          className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-rose-600 text-white shadow cursor-pointer"
+                          title="Remove photo"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

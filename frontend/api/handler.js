@@ -1048,13 +1048,39 @@ export default async function handler(req, res) {
       if (!citizen_name) {
         return res.status(400).json({ detail: 'Citizen name is required.' });
       }
+      let notesStr = String(body.notes || '').trim();
+      if (body.prescription_image_base64) {
+        const voterKey = String(body.epic_id || body.resident_id || Date.now()).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+        const b64 = String(body.prescription_image_base64).split(',').pop();
+        const buf = Buffer.from(b64, 'base64');
+        const remotePath = `prescriptions/${voterKey}_${Date.now()}.jpg`;
+        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+          method: 'POST',
+          headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+          body: buf,
+        });
+        if (!uploadRes.ok) {
+          const errTxt = await uploadRes.text();
+          return res.status(502).json({ detail: `Prescription upload failed: ${errTxt}` });
+        }
+        const rxUrl = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+        let parsedNotes = {};
+        try {
+          parsedNotes = notesStr.startsWith('{') ? JSON.parse(notesStr) : { problems: notesStr };
+        } catch {
+          parsedNotes = { problems: notesStr };
+        }
+        parsedNotes.prescription_url = rxUrl;
+        notesStr = JSON.stringify(parsedNotes);
+      }
+
       const payload = {
         resident_id: body.resident_id ? Number(body.resident_id) : null,
         citizen_name,
         epic_id: String(body.epic_id || '').trim().toUpperCase(),
         phone: String(body.phone || '').trim(),
         service_type,
-        notes: String(body.notes || '').trim(),
+        notes: notesStr,
         prescription: String(body.prescription || '').trim(),
         status: body.status === 'completed' ? 'completed' : 'pending',
         actor_name: actorName || 'Portal User',
@@ -1094,6 +1120,30 @@ export default async function handler(req, res) {
       }
       if (body.prescription !== undefined) {
         patch.prescription = String(body.prescription || '').trim();
+      }
+      if (body.prescription_image_base64) {
+        const b64 = String(body.prescription_image_base64).split(',').pop();
+        const buf = Buffer.from(b64, 'base64');
+        const remotePath = `prescriptions/rec_${hid}_${Date.now()}.jpg`;
+        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+          method: 'POST',
+          headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+          body: buf,
+        });
+        if (!uploadRes.ok) {
+          const errTxt = await uploadRes.text();
+          return res.status(502).json({ detail: `Prescription upload failed: ${errTxt}` });
+        }
+        const rxUrl = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}?v=${Date.now()}`;
+        const baseNotes = patch.notes !== undefined ? patch.notes : '';
+        let parsedNotes = {};
+        try {
+          parsedNotes = baseNotes.startsWith('{') ? JSON.parse(baseNotes) : { problems: baseNotes };
+        } catch {
+          parsedNotes = { problems: baseNotes };
+        }
+        parsedNotes.prescription_url = rxUrl;
+        patch.notes = JSON.stringify(parsedNotes);
       }
       try {
         const { data } = await sbFetch(`/rest/v1/health_services?id=eq.${hid}`, {

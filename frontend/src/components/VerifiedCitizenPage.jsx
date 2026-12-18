@@ -859,6 +859,27 @@ export default function VerifiedCitizenPage({
                           Prescription (Rx): {h.prescription}
                         </p>
                       )}
+                      {hp.prescriptionUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightbox({
+                              src: assetUrl(hp.prescriptionUrl),
+                              title: `Prescription (${formatCampDate(hp.campDate)})`,
+                            })
+                          }
+                          className="block text-left cursor-pointer"
+                        >
+                          <img
+                            src={assetUrl(hp.prescriptionUrl)}
+                            alt="Medical Camp Prescription"
+                            className="w-28 h-20 object-cover rounded-xl border border-slate-200"
+                          />
+                          <span className="text-[10px] text-[#16686B] font-semibold block mt-0.5">
+                            Tap to view Prescription Photo
+                          </span>
+                        </button>
+                      )}
                       {h.actor_name && (
                         <p className="text-[10px] text-slate-400">
                           Recorded by {h.actor_name}

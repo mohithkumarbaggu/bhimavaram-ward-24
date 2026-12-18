@@ -19,6 +19,7 @@ export function parseHealthRecord(rec) {
         campDate: parsed.camp_date || fallbackDate,
         questions: parsed.questions && typeof parsed.questions === 'object' ? parsed.questions : {},
         problems: String(parsed.problems || '').trim(),
+        prescriptionUrl: String(parsed.prescription_url || '').trim(),
       };
     } catch {
       // fall through to plain text
@@ -28,14 +29,16 @@ export function parseHealthRecord(rec) {
     campDate: fallbackDate,
     questions: {},
     problems: raw,
+    prescriptionUrl: '',
   };
 }
 
-export function serializeHealthNotes({ campDate, questions, problems }) {
+export function serializeHealthNotes({ campDate, questions, problems, prescriptionUrl }) {
   return JSON.stringify({
     camp_date: campDate || new Date().toISOString().slice(0, 10),
     questions: questions || {},
     problems: String(problems || '').trim(),
+    ...(prescriptionUrl ? { prescription_url: prescriptionUrl } : {}),
   });
 }
 
@@ -49,3 +52,4 @@ export function formatCampDate(dateStr) {
     return dateStr;
   }
 }
+

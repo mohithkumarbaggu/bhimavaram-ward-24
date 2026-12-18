@@ -220,7 +220,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  updateHealthRequestStatus: (id, status, notes = undefined, prescription = undefined) =>
+  updateHealthRequestStatus: (
+    id,
+    status,
+    notes = undefined,
+    prescription = undefined,
+    prescriptionImageBase64 = undefined
+  ) =>
     request(`/api/health-requests/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -228,6 +234,7 @@ export const api = {
         ...(status !== undefined ? { status } : {}),
         ...(notes !== undefined ? { notes } : {}),
         ...(prescription !== undefined ? { prescription } : {}),
+        ...(prescriptionImageBase64 ? { prescription_image_base64: prescriptionImageBase64 } : {}),
       }),
     }),
 };
