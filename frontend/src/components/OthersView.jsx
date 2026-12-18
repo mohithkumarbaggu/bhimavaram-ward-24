@@ -139,6 +139,7 @@ export default function OthersView({
   const [rxModalDraft, setRxModalDraft] = useState('');
   const [rxImageUrlDraft, setRxImageUrlDraft] = useState('');
   const [rxImageB64Draft, setRxImageB64Draft] = useState('');
+  const [medicalPhotoLightbox, setMedicalPhotoLightbox] = useState(null);
   const [savingVoterCamp, setSavingVoterCamp] = useState(false);
 
   async function loadCampVoters(targetPage = campPage, queryStr = campQuery) {
@@ -1409,56 +1410,70 @@ export default function OthersView({
         </div>
       )}
 
-      {/* Full Voter Medical Camp Details Modal */}
+      {/* Full-Screen Voter Medical Camp Page */}
       {selectedVoterForProblem && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={() => setSelectedVoterForProblem(null)}
-        >
-          <div
-            className="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header with Voter Photo & Details */}
-            <div className="bg-[#16686B] text-white px-5 py-4 flex items-start justify-between gap-3 border-b-2 border-[#FFD100] shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
+        <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden">
+          {/* Top Full-Screen Navigation Bar */}
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setSelectedVoterForProblem(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+              Medical Camp Checkup
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-teal-50 text-[#16686B] border border-teal-200 text-[11px] font-bold shrink-0">
+              {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`}
+            </span>
+          </div>
+
+          {/* Scrollable Full-Page Content */}
+          <div className="flex-1 overflow-y-auto">
+            <div className="max-w-3xl mx-auto w-full p-4 sm:p-6 space-y-5 pb-28">
+              {/* Teal Citizen Hero Card */}
+              <div className="bg-[#16686B] text-white rounded-3xl p-4 sm:p-5 flex items-center gap-4 border-b-4 border-[#FFD100] shadow-sm">
                 {selectedVoterForProblem.photo_url ? (
-                  <img
-                    src={assetUrl(selectedVoterForProblem.photo_url)}
-                    alt={selectedVoterForProblem.full_name}
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#FFD100] bg-white shrink-0"
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMedicalPhotoLightbox({
+                        src: assetUrl(selectedVoterForProblem.photo_url),
+                        title: selectedVoterForProblem.full_name,
+                      })
+                    }
+                    className="shrink-0 cursor-pointer"
+                  >
+                    <img
+                      src={assetUrl(selectedVoterForProblem.photo_url)}
+                      alt={selectedVoterForProblem.full_name}
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-[#FFD100] bg-white"
+                    />
+                  </button>
                 ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-[#FFD100] text-slate-950 font-extrabold text-lg flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#FFD100] text-slate-950 font-extrabold text-xl flex items-center justify-center shrink-0">
                     {(selectedVoterForProblem.full_name || 'V').charAt(0).toUpperCase()}
                   </div>
                 )}
-                <div className="min-w-0">
-                  <h3 className="font-extrabold text-base sm:text-lg truncate">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-extrabold text-base sm:text-xl truncate">
                     {selectedVoterForProblem.full_name}
                   </h3>
                   {selectedVoterForProblem.telugu_name && (
-                    <p className="text-xs text-teal-100 truncate">
+                    <p className="text-xs sm:text-sm text-teal-100 truncate">
                       {selectedVoterForProblem.telugu_name}
                     </p>
                   )}
-                  <p className="text-[11px] text-[#FFD100] font-semibold truncate">
-                    {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`} · Booth{' '}
-                    {selectedVoterForProblem.booth_no || '—'} · S.No {selectedVoterForProblem.serial_no || '—'}
+                  <p className="text-xs text-[#FFD100] font-semibold mt-0.5 truncate">
+                    Booth {selectedVoterForProblem.booth_no || '—'} · S.No{' '}
+                    {selectedVoterForProblem.serial_no || '—'} · Door{' '}
+                    {selectedVoterForProblem.door_no || '—'}
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedVoterForProblem(null)}
-                className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Scrollable Modal Body */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
               {/* Complete Citizen Info Grid */}
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                 <div>
@@ -1555,18 +1570,22 @@ export default function OthersView({
                               <p className="text-sky-800 font-semibold">Rx: {h.prescription}</p>
                             )}
                             {hp.prescriptionUrl && (
-                              <a
-                                href={assetUrl(hp.prescriptionUrl)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-block mt-1"
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMedicalPhotoLightbox({
+                                    src: assetUrl(hp.prescriptionUrl),
+                                    title: `Prescription (${formatCampDate(hp.campDate)})`,
+                                  })
+                                }
+                                className="inline-block mt-1 cursor-pointer"
                               >
                                 <img
                                   src={assetUrl(hp.prescriptionUrl)}
                                   alt="Uploaded Prescription"
                                   className="w-24 h-20 object-cover rounded-xl border border-slate-200 hover:opacity-90"
                                 />
-                              </a>
+                              </button>
                             )}
                           </div>
                         );
@@ -1694,26 +1713,78 @@ export default function OthersView({
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Modal Footer */}
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+          {/* Sticky Bottom Action Bar */}
+          <div className="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+            <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
               <button
                 type="button"
-                disabled={savingVoterCamp}
-                onClick={() => handleSaveMedicalModal('pending')}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer"
+                onClick={() => setSelectedVoterForProblem(null)}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer"
               >
-                Save Pending
+                Cancel
               </button>
-              <button
-                type="button"
-                disabled={savingVoterCamp}
-                onClick={() => handleSaveMedicalModal('completed')}
-                className="px-4 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer shadow-xs"
-              >
-                {savingVoterCamp ? 'Saving...' : 'Save & Check ✓'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingVoterCamp}
+                  onClick={() => handleSaveMedicalModal('pending')}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Save Pending
+                </button>
+                <button
+                  type="button"
+                  disabled={savingVoterCamp}
+                  onClick={() => handleSaveMedicalModal('completed')}
+                  className="px-5 py-2.5 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-xs"
+                >
+                  {savingVoterCamp ? 'Saving...' : 'Save & Check ✓'}
+                </button>
+              </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Photo Lightbox for Voter / Prescription Photo */}
+      {medicalPhotoLightbox && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/95 flex flex-col"
+          onClick={() => setMedicalPhotoLightbox(null)}
+        >
+          <div
+            className="px-4 py-3.5 flex items-center justify-between gap-3 bg-black/80 border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setMedicalPhotoLightbox(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <span className="text-xs sm:text-sm font-bold text-white truncate">
+              {medicalPhotoLightbox.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMedicalPhotoLightbox(null)}
+              className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
+            <img
+              src={medicalPhotoLightbox.src}
+              alt={medicalPhotoLightbox.title}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl"
+            />
           </div>
         </div>
       )}
