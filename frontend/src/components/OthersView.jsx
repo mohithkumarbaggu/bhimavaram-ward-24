@@ -291,13 +291,17 @@ export default function OthersView({
   }
 
   async function toggleHealthStatus(reqItem) {
-    const nextStatus = reqItem.status === 'completed' ? 'pending' : 'completed';
+    const prevStatus = reqItem.status || 'pending';
+    const nextStatus = prevStatus === 'completed' ? 'pending' : 'completed';
+    setHealthRequests((prev) =>
+      prev.map((item) => (item.id === reqItem.id ? { ...item, status: nextStatus } : item))
+    );
     try {
       await api.updateHealthRequestStatus(reqItem.id, nextStatus);
-      setHealthRequests((prev) =>
-        prev.map((item) => (item.id === reqItem.id ? { ...item, status: nextStatus } : item))
-      );
     } catch (err) {
+      setHealthRequests((prev) =>
+        prev.map((item) => (item.id === reqItem.id ? { ...item, status: prevStatus } : item))
+      );
       alert(err.message);
     }
   }

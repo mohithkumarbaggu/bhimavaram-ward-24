@@ -13,5 +13,13 @@
   textarea {
     font-size: 16px;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
 }
 

@@ -117,7 +117,16 @@ export default function DirectoryView({
     }
   }, [selectedResidentId]);
 
-  async function openDetail(id) {
+  async function openDetail(rOrId) {
+    const id = typeof rOrId === 'object' ? rOrId.id : rOrId;
+    const preloaded = typeof rOrId === 'object' ? rOrId : null;
+    if (onOpenFullPage && preloaded) {
+      onOpenFullPage(preloaded);
+      api.getResident(id).then((full) => {
+        if (full) onOpenFullPage(full);
+      }).catch(() => {});
+      return;
+    }
     try {
       const data = await api.getResident(id);
       if (onOpenFullPage) {
@@ -427,7 +436,7 @@ export default function DirectoryView({
             residents.map((r) => (
               <div
                 key={r.id}
-                onClick={() => openDetail(r.id)}
+                onClick={() => openDetail(r)}
                 className="p-3.5 flex items-center gap-3 active:bg-teal-50/40 cursor-pointer"
               >
                 {r.photo_url ? (
@@ -504,7 +513,7 @@ export default function DirectoryView({
                   <tr
                     key={r.id}
                     className="hover:bg-slate-50/80 transition cursor-pointer"
-                    onClick={() => openDetail(r.id)}
+                    onClick={() => openDetail(r)}
                   >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">

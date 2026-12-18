@@ -92,10 +92,17 @@ export default function VerifiedCitizenPage({
   }, []);
 
   async function updateVoterFlags(patch) {
+    const prevSnapshot = {};
+    for (const k of Object.keys(patch)) {
+      prevSnapshot[k] = resident[k];
+    }
+    // Optimistic instant UI update
+    onResidentUpdated?.(patch);
     try {
       const updated = await api.updateResident(resident.id, patch);
       onResidentUpdated?.(updated);
     } catch (err) {
+      onResidentUpdated?.(prevSnapshot);
       alert(err.message);
     }
   }

@@ -48,7 +48,6 @@ export default function FaceScanView({ onOpenResident, onDataChanged, onVerified
   const [cardResident, setCardResident] = useState(null);
 
   useEffect(() => {
-    warmupFaceModels().catch(() => {});
     api.listResidents({ limit: 50 }).then((res) => {
       setResidentsList(res.items || []);
     }).catch(() => {});
