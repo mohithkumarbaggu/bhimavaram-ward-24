@@ -1433,7 +1433,7 @@ export default function OthersView({
 
           {/* Scrollable Full-Page Content */}
           <div className="flex-1 overflow-y-auto">
-            <div className="max-w-3xl mx-auto w-full p-4 sm:p-6 space-y-5 pb-28">
+            <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 space-y-5 pb-28">
               {/* Teal Citizen Hero Card */}
               <div className="bg-[#16686B] text-white rounded-3xl p-4 sm:p-5 flex items-center gap-4 border-b-4 border-[#FFD100] shadow-sm">
                 {selectedVoterForProblem.photo_url ? (
@@ -1717,7 +1717,7 @@ export default function OthersView({
 
           {/* Sticky Bottom Action Bar */}
           <div className="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-            <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
+            <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedVoterForProblem(null)}
