@@ -881,6 +881,7 @@ export default async function handler(req, res) {
         phone: String(body.phone || '').trim(),
         service_type,
         notes: String(body.notes || '').trim(),
+        prescription: String(body.prescription || '').trim(),
         status: body.status === 'completed' ? 'completed' : 'pending',
       };
       const { data } = await sbFetch('/rest/v1/activity_logs', {
@@ -913,11 +914,19 @@ export default async function handler(req, res) {
       if (body.notes !== undefined) {
         parsed.notes = String(body.notes || '').trim();
       }
+      if (body.prescription !== undefined) {
+        parsed.prescription = String(body.prescription || '').trim();
+      }
       await sbFetch(`/rest/v1/activity_logs?id=eq.${hid}`, {
         method: 'PATCH',
         body: JSON.stringify({ details: JSON.stringify(parsed) }),
       });
-      return res.status(200).json({ ok: true, status: parsed.status || 'pending', notes: parsed.notes || '' });
+      return res.status(200).json({
+        ok: true,
+        status: parsed.status || 'pending',
+        notes: parsed.notes || '',
+        prescription: parsed.prescription || '',
+      });
     }
 
     // 10. Serverless Biometric Face Search using 128-d SFace embedding from browser

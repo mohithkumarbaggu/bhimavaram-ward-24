@@ -6,7 +6,9 @@ import {
   ArrowLeft,
   Bell,
   CheckCircle2,
+  ClipboardCheck,
   FileSpreadsheet,
+  FileText,
   HeartPulse,
   Hospital,
   Lock,
@@ -81,6 +83,10 @@ export default function OthersView({
   onLock,
 }) {
   const [selectedCategory, setSelectedCategory] = useState(null); // null | 'health' | 'alerts' | 'helplines'
+  const [healthSection, setHealthSection] = useState(null); // null | 'checklist' | 'whatsapp' | 'prescriptions' | 'alerts'
+  const [rxVoter, setRxVoter] = useState(null);
+  const [rxDraft, setRxDraft] = useState('');
+  const [savingRx, setSavingRx] = useState(false);
   const [alerts, setAlerts] = useState([]);
   const [healthRequests, setHealthRequests] = useState([]);
   const [totalWardMembers, setTotalWardMembers] = useState(0);
@@ -292,6 +298,36 @@ export default function OthersView({
       );
     } catch (err) {
       alert(err.message);
+    }
+  }
+
+  async function handleSavePrescription(v) {
+    setSavingRx(true);
+    try {
+      const existing = findHealthRecordForVoter(v);
+      if (existing) {
+        await api.updateHealthRequestStatus(existing.id, undefined, undefined, rxDraft.trim());
+        setHealthRequests((prev) =>
+          prev.map((item) =>
+            item.id === existing.id ? { ...item, prescription: rxDraft.trim() } : item
+          )
+        );
+      } else {
+        await api.createHealthRequest({
+          citizen_name: v.full_name,
+          epic_id: v.epic_id || '',
+          phone: v.phone || '',
+          service_type: 'Medical Camp / Checkup',
+          prescription: rxDraft.trim(),
+          status: 'pending',
+        });
+        await loadServices();
+      }
+      setRxVoter(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingRx(false);
     }
   }
 
@@ -675,142 +711,76 @@ export default function OthersView({
             </div>
           </section>
 
-          <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Stethoscope className="w-5 h-5" />
-            </span>
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                Health Services &amp; Medical Help Request
-              </h3>
-              <p className="text-xs text-slate-500">Log a citizen request for Ward 24 medical team</p>
-            </div>
-          </div>
-
-          {healthSuccess && (
-            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              {healthSuccess}
-            </div>
-          )}
-
-          <form onSubmit={handleHealthSubmit} className="space-y-3 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                required
-                value={citizenName}
-                onChange={(e) => setCitizenName(e.target.value)}
-                placeholder="Citizen Full Name *"
-                className="rounded-xl border border-slate-300 px-3.5 py-2"
-              />
-              <input
-                value={epicId}
-                onChange={(e) => setEpicId(e.target.value)}
-                placeholder="Voter ID (optional)"
-                className="rounded-xl border border-slate-300 px-3.5 py-2 font-mono uppercase"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Phone Number"
-                className="rounded-xl border border-slate-300 px-3.5 py-2"
-              />
-              <select
-                value={serviceType}
-                onChange={(e) => setServiceType(e.target.value)}
-                className="rounded-xl border border-slate-300 px-3 py-2 bg-white"
-              >
-                <option value="Medical Camp / Checkup">Medical Camp / Checkup</option>
-                <option value="Aarogyasri / NTR Vaidya Seva">Aarogyasri / NTR Vaidya Seva</option>
-                <option value="Medicine / Dialysis Support">Medicine / Dialysis Support</option>
-                <option value="Ambulance / Hospital Referral">Ambulance / Hospital Referral</option>
-                <option value="Senior Citizen Home Visit">Senior Citizen Home Visit</option>
-              </select>
-            </div>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Health issue or assistance details..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2"
-            />
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={campCompleted}
-                onChange={(e) => setCampCompleted(e.target.checked)}
-                className="rounded border-slate-300 text-emerald-600"
-              />
-              Mark as Medical Camp Completed
-            </label>
-            <button
-              type="submit"
-              disabled={savingHealth}
-              className="w-full py-2.5 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer transition"
-            >
-              {savingHealth ? 'Submitting...' : 'Submit Health Request'}
-            </button>
-          </form>
-
-          {healthRequests.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                <Activity className="w-3.5 h-3.5" />
-                Medical Camp &amp; Health Members ({healthRequests.length})
-              </p>
-              <div className="max-h-56 overflow-y-auto space-y-1.5">
-                {healthRequests.map((r) => {
-                  const done = r.status === 'completed';
-                  return (
-                    <div key={r.id} className="text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="font-bold text-slate-900">{r.citizen_name}</span>
-                        {r.epic_id && <span className="ml-1.5 font-mono text-[11px] text-slate-500">({r.epic_id})</span>}
-                        <div className="text-[11px] text-slate-600 truncate">
-                          {r.service_type}{r.phone ? ` · ${r.phone}` : ''}
-                        </div>
+          {/* Health Category Icons Grid below Dashboard */}
+          {!healthSection && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              {[
+                {
+                  id: 'checklist',
+                  label: 'Voters Checklist',
+                  sub: 'Checked / Not Checked',
+                  icon: ClipboardCheck,
+                  iconBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                },
+                {
+                  id: 'whatsapp',
+                  label: 'WhatsApp Alert',
+                  sub: 'Send camp alert',
+                  icon: MessageCircle,
+                  iconBg: 'bg-[#25D366]/15 text-[#128C7E] border-[#25D366]/30',
+                },
+                {
+                  id: 'prescriptions',
+                  label: 'Voters Prescriptions',
+                  sub: 'Medicines & notes',
+                  icon: FileText,
+                  iconBg: 'bg-sky-50 text-sky-700 border-sky-200',
+                },
+                {
+                  id: 'alerts',
+                  label: 'Alerts',
+                  sub: `${displayedAlerts.length} active notices`,
+                  icon: Bell,
+                  iconBg: 'bg-rose-50 text-rose-600 border-rose-200',
+                },
+              ].map((cat) => {
+                const Icon = cat.icon;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setHealthSection(cat.id)}
+                    className="bg-white rounded-3xl border border-slate-200 hover:border-[#FFD100] hover:shadow-md p-4 sm:p-5 flex flex-col items-center text-center gap-2.5 transition cursor-pointer active:scale-[0.98]"
+                  >
+                    <span className={`w-14 h-14 rounded-2xl border flex items-center justify-center shadow-xs ${cat.iconBg}`}>
+                      <Icon className="w-7 h-7" />
+                    </span>
+                    <div>
+                      <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        {cat.label}
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {r.phone && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openWhatsApp(
-                                r.phone,
-                                `Namaskaram ${r.citizen_name}, Bhimavaram Ward 24 Medical Camp reminder for ${r.service_type}. Please visit Ward 24 Sachivalayam with your Voter ID.`
-                              )
-                            }
-                            className="p-1.5 rounded-lg bg-[#25D366]/15 text-[#128C7E] hover:bg-[#25D366]/25 cursor-pointer"
-                            title="Send WhatsApp Alert"
-                          >
-                            <MessageCircle className="w-4 h-4" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => toggleHealthStatus(r)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
-                            done
-                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                              : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-emerald-50'
-                          }`}
-                        >
-                          {done ? 'Completed ✓' : 'Mark Complete'}
-                        </button>
-                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{cat.sub}</div>
                     </div>
-                  );
-                })}
-              </div>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </section>
 
-        {/* Send Health Camp Alert via WhatsApp */}
-        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+          {healthSection && (
+            <button
+              type="button"
+              onClick={() => setHealthSection(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer shadow-xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Health Categories
+            </button>
+          )}
+
+          {/* Send Health Camp Alert via WhatsApp */}
+          {healthSection === 'whatsapp' && (
+            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div className="flex items-center gap-2.5">
             <span className="p-2 rounded-xl bg-[#25D366]/15 text-[#128C7E] border border-[#25D366]/30">
               <MessageCircle className="w-5 h-5" />
@@ -848,10 +818,12 @@ export default function OthersView({
               Send Health Camp Alert via WhatsApp
             </button>
           </div>
-        </section>
+            </section>
+          )}
 
-        {/* All Voters Linewise Health Camp Checklist */}
-        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* All Voters Linewise Health Camp Checklist */}
+          {healthSection === 'checklist' && (
+            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
             <div>
               <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
@@ -1037,6 +1009,148 @@ export default function OthersView({
             </div>
           )}
         </section>
+          )}
+
+          {/* Voters Prescriptions Section */}
+          {healthSection === 'prescriptions' && (
+            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200">
+                    <FileText className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                      Voters Prescriptions &amp; Medicines
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Search any voter to add or view their prescribed medicines
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={campQuery}
+                  onChange={(e) => setCampQuery(e.target.value)}
+                  placeholder="Search voter by name, EPIC ID, door no, or phone..."
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FFD100]"
+                />
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {campLoading ? (
+                  <div className="p-6 text-center text-xs text-slate-400">Loading voters...</div>
+                ) : (
+                  campVoters.map((v) => {
+                    const rec = findHealthRecordForVoter(v);
+                    const editingRx = rxVoter?.id === v.id;
+                    return (
+                      <div key={v.id} className="p-3.5 sm:px-5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                              {v.full_name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              <span className="font-mono font-semibold text-slate-700">
+                                {v.epic_id || `ID-${v.id}`}
+                              </span>
+                              {' · '}Door {v.door_no || '—'}
+                            </p>
+                            {rec?.notes && (
+                              <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
+                                Problem: {rec.notes}
+                              </p>
+                            )}
+                            {rec?.prescription && (
+                              <p className="text-[11px] text-sky-800 font-semibold mt-0.5">
+                                Rx: {rec.prescription}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingRx) {
+                                setRxVoter(null);
+                              } else {
+                                setRxVoter(v);
+                                setRxDraft(rec?.prescription || '');
+                              }
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold shrink-0 cursor-pointer"
+                          >
+                            {editingRx ? 'Close' : rec?.prescription ? 'Edit Rx' : 'Add Rx'}
+                          </button>
+                        </div>
+
+                        {editingRx && (
+                          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                            <textarea
+                              rows={2}
+                              value={rxDraft}
+                              onChange={(e) => setRxDraft(e.target.value)}
+                              placeholder="Enter prescribed medicines, dosage, or doctor advice..."
+                              className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
+                            />
+                            <button
+                              type="button"
+                              disabled={savingRx}
+                              onClick={() => handleSavePrescription(v)}
+                              className="px-4 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer shrink-0 self-end sm:self-center"
+                            >
+                              {savingRx ? 'Saving...' : 'Save Rx'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Health Alerts Section */}
+          {healthSection === 'alerts' && (
+            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200">
+                    <Bell className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                      Ward 24 Health &amp; Camp Alerts
+                    </h3>
+                    <p className="text-xs text-slate-500">Active notices &amp; WhatsApp sharing</p>
+                  </div>
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {displayedAlerts.map((a) => (
+                  <div key={a.id} className="p-4 sm:px-5 flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                        <AlertTriangle className="w-3 h-3" />
+                        {a.category || 'Alert'}
+                      </span>
+                      <h4 className="font-bold text-slate-900 text-sm">{a.title}</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">{a.message}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openWhatsApp('', `*${a.title}*\n(${a.booth_no || 'All Booths'})\n${a.message}`)}
+                      className="p-1.5 rounded-lg text-[#128C7E] hover:bg-emerald-50 cursor-pointer shrink-0"
+                      title="Share on WhatsApp"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>
