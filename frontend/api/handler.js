@@ -344,14 +344,21 @@ export default async function handler(req, res) {
         return { local10: digits, e164: `+91${digits}`, waDigits: `91${digits}` };
       }
 
-      const [resResult, consentResult] = await Promise.all([
+      const [p0, p1, p2, consentResult] = await Promise.all([
         sbFetch(
-          '/rest/v1/residents?select=id,full_name,telugu_name,phone,epic_id,booth_no,door_no,street_name&phone=neq.&phone=not.is.null&order=full_name.asc&limit=3000'
+          '/rest/v1/residents?select=id,full_name,telugu_name,phone,epic_id,booth_no,door_no,street_name&phone=neq.&phone=not.is.null&order=full_name.asc&limit=1000&offset=0'
         ),
+        sbFetch(
+          '/rest/v1/residents?select=id,full_name,telugu_name,phone,epic_id,booth_no,door_no,street_name&phone=neq.&phone=not.is.null&order=full_name.asc&limit=1000&offset=1000'
+        ).catch(() => ({ data: [] })),
+        sbFetch(
+          '/rest/v1/residents?select=id,full_name,telugu_name,phone,epic_id,booth_no,door_no,street_name&phone=neq.&phone=not.is.null&order=full_name.asc&limit=1000&offset=2000'
+        ).catch(() => ({ data: [] })),
         sbFetch(
           '/rest/v1/activity_logs?action=eq.WHATSAPP_CONSENT&select=*&order=created_at.desc&limit=1000'
         ).catch(() => ({ data: [] })),
       ]);
+      const resResult = { data: [...(p0.data || []), ...(p1.data || []), ...(p2.data || [])] };
 
       // Latest consent state per normalized +91 phone
       const consentMap = new Map();
