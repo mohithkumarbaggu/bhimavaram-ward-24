@@ -282,38 +282,40 @@ export default function VerifiedCitizenPage({
 
   return (
     <div className="space-y-5">
-      {/* Top Action Bar */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+      {/* Top Action Bar (Single Line) */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs px-3 py-2 flex items-center justify-between gap-2 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer transition"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 transition"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5" />
           Back
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center justify-end gap-1.5 shrink-0">
           <button
             onClick={openEditModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shadow-xs cursor-pointer transition"
             title="Edit Citizen Details"
           >
-            <Edit3 className="w-4 h-4" />
-            Edit Details
+            <Edit3 className="w-3.5 h-3.5" />
+            Edit
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#138808] hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer transition"
+            title="Print / PDF"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-3.5 h-3.5" />
             Print
           </button>
           <a
             href={assetUrl(`/api/residents/${resident.id}/qr`)}
             download={`ward24_qr_${resident.epic_id || resident.id}.png`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition"
+            title="Save QR"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-3.5 h-3.5" />
             QR
           </a>
         </div>
