@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Phone,
   Plus,
+  Printer,
   QrCode,
   ScanFace,
   Shield,
@@ -565,7 +566,9 @@ export default function OthersView({
       <button
         type="button"
         onClick={() => setSelectedCategory(null)}
-        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer shadow-xs"
+        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer shadow-xs ${
+          selectedVoterForProblem ? 'print:hidden' : ''
+        }`}
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Others
@@ -617,7 +620,7 @@ export default function OthersView({
 
       {/* HEALTH SERVICES SUBPAGE */}
       {selectedCategory === 'health' && (
-        <div className="space-y-4">
+        <div className={`space-y-4 ${selectedVoterForProblem ? 'print:hidden' : ''}`}>
           {/* Medical Health Service Dashboard */}
           <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -1300,9 +1303,9 @@ export default function OthersView({
 
       {/* Full-Screen Voter Medical Camp Page */}
       {selectedVoterForProblem && (
-        <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden print:static print:inset-auto print:bg-white print:overflow-visible">
           {/* Top Full-Screen Navigation Bar */}
-          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+          <div className="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shrink-0 shadow-xs print:hidden">
             <button
               type="button"
               onClick={() => setSelectedVoterForProblem(null)}
@@ -1314,14 +1317,39 @@ export default function OthersView({
             <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
               Medical Camp Checkup
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-teal-50 text-[#16686B] border border-teal-200 text-[11px] font-bold shrink-0">
-              {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-teal-50 text-[#16686B] border border-teal-200 text-[11px] font-bold">
+                {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16686B] hover:bg-[#125558] text-white text-xs font-bold cursor-pointer shadow-xs"
+                title="Print Medical Camp Record"
+              >
+                <Printer className="w-3.5 h-3.5 text-[#FFD100]" />
+                Print
+              </button>
+            </div>
           </div>
 
           {/* Scrollable Full-Page Content */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 space-y-5 pb-28">
+          <div className="flex-1 overflow-y-auto print:overflow-visible">
+            <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 space-y-5 pb-28 print:p-0 print:pb-4">
+              {/* Official Print Header */}
+              <div className="hidden print:flex items-center justify-between border-b-2 border-[#16686B] pb-3 mb-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Bhimavaram Municipality &mdash; Ward No. 24
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Medical Camp Checkup &amp; Health Record
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-bold text-[#16686B]">
+                  {selectedVoterForProblem.epic_id || `ID-${selectedVoterForProblem.id}`}
+                </span>
+              </div>
               {/* Teal Citizen Hero Card */}
               <div className="bg-[#16686B] text-white rounded-3xl p-4 sm:p-5 flex items-center gap-4 border-b-4 border-[#FFD100] shadow-sm">
                 {selectedVoterForProblem.photo_url ? (
@@ -1567,7 +1595,7 @@ export default function OthersView({
                     Manual Prescription Upload (Photo / Paper)
                   </label>
                   <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#16686B] text-xs font-bold cursor-pointer transition">
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#16686B] text-xs font-bold cursor-pointer transition print:hidden">
                       <Upload className="w-4 h-4" />
                       {rxImageB64Draft || rxImageUrlDraft ? 'Change Prescription Photo' : 'Upload Prescription Photo'}
                       <input
@@ -1604,15 +1632,25 @@ export default function OthersView({
           </div>
 
           {/* Sticky Bottom Action Bar */}
-          <div className="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-            <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedVoterForProblem(null)}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer"
-              >
-                Cancel
-              </button>
+          <div className="bg-white border-t border-slate-200 px-4 py-3 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] print:hidden">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedVoterForProblem(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#16686B] hover:bg-[#125558] text-white text-xs sm:text-sm font-bold cursor-pointer shadow-xs"
+                >
+                  <Printer className="w-4 h-4 text-[#FFD100]" />
+                  Print Record
+                </button>
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
