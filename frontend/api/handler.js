@@ -332,6 +332,111 @@ export default async function handler(req, res) {
       }
     }
 
+    if (pathname === '/api/admin/whatsapp-contacts' && req.method === 'GET') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+
+      function normalizeIndianPhone(raw) {
+        let digits = String(raw || '').replace(/\D/g, '');
+        if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+        else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+        else if (digits.length > 10) digits = digits.slice(-10);
+        if (!/^[6-9]\d{9}$/.test(digits)) return null;
+        return { local10: digits, e164: `+91${digits}`, waDigits: `91${digits}` };
+      }
+
+      const [resResult, consentResult] = await Promise.all([
+        sbFetch(
+          '/rest/v1/residents?select=id,full_name,telugu_name,phone,epic_id,booth_no,door_no,street_name&phone=neq.&phone=not.is.null&order=full_name.asc&limit=3000'
+        ),
+        sbFetch(
+          '/rest/v1/activity_logs?action=eq.WHATSAPP_CONSENT&select=*&order=created_at.desc&limit=1000'
+        ).catch(() => ({ data: [] })),
+      ]);
+
+      // Latest consent state per normalized +91 phone
+      const consentMap = new Map();
+      const consentLogs = [];
+      for (const row of consentResult.data || []) {
+        let parsed = {};
+        try {
+          parsed = JSON.parse(row.details || '{}');
+        } catch {}
+        const phoneKey = parsed.e164 || parsed.phone;
+        if (phoneKey && !consentMap.has(phoneKey)) {
+          consentMap.set(phoneKey, {
+            opted_in: parsed.opted_in !== false,
+            updated_at: row.created_at,
+            updated_by: row.actor_name,
+            reason: parsed.reason || '',
+          });
+        }
+        consentLogs.push({
+          id: row.id,
+          created_at: row.created_at,
+          actor_name: row.actor_name,
+          full_name: parsed.full_name || '',
+          phone: phoneKey || '',
+          opted_in: parsed.opted_in !== false,
+          reason: parsed.reason || '',
+        });
+      }
+
+      const seenPhones = new Set();
+      const contacts = [];
+      let duplicatesRemoved = 0;
+
+      for (const r of resResult.data || []) {
+        const norm = normalizeIndianPhone(r.phone);
+        if (!norm) continue;
+        if (seenPhones.has(norm.e164)) {
+          duplicatesRemoved += 1;
+          continue;
+        }
+        seenPhones.add(norm.e164);
+        const cState = consentMap.get(norm.e164);
+        contacts.push({
+          id: r.id,
+          full_name: r.full_name || 'Citizen',
+          telugu_name: r.telugu_name || '',
+          phone_raw: r.phone || '',
+          phone_10: norm.local10,
+          phone_e164: norm.e164,
+          wa_digits: norm.waDigits,
+          epic_id: r.epic_id || '',
+          booth_no: r.booth_no || '',
+          door_no: r.door_no || '',
+          street_name: r.street_name || '',
+          opted_in: cState ? cState.opted_in : true,
+          consent_updated_at: cState?.updated_at || null,
+          consent_reason: cState?.reason || '',
+        });
+      }
+
+      return res.status(200).json({
+        total: contacts.length,
+        duplicates_removed: duplicatesRemoved,
+        items: contacts,
+        consent_logs: consentLogs.slice(0, 100),
+      });
+    }
+
+    if (pathname === '/api/admin/whatsapp-consent' && req.method === 'POST') {
+      if (actorRole !== 'admin') return res.status(403).json({ detail: 'Ward Admin access required.' });
+      const body = req.body || {};
+      const e164 = String(body.phone_e164 || '').trim();
+      if (!e164) return res.status(400).json({ detail: 'phone_e164 is required' });
+      const optedIn = Boolean(body.opted_in);
+      const payload = {
+        resident_id: body.resident_id || null,
+        full_name: String(body.full_name || '').trim(),
+        e164,
+        opted_in: optedIn,
+        reason: String(body.reason || (optedIn ? 'Admin re-enabled opt-in' : 'Recipient opted out')).trim(),
+      };
+      await logActivity(actorName || 'Ward Admin', 'admin', 'WHATSAPP_CONSENT', JSON.stringify(payload));
+      return res.status(200).json({ ok: true, ...payload });
+    }
+
     // 2. Health
     if (pathname === '/api/health') {
       const [residents_count, enrolled_faces] = await Promise.all([

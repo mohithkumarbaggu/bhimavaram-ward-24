@@ -3,6 +3,7 @@ import {
   Activity,
   CheckCircle2,
   Loader2,
+  MessageCircle,
   Plus,
   RefreshCw,
   Shield,
@@ -12,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../api';
+import WhatsAppGreetingManager from './WhatsAppGreetingManager';
 
 export default function AdminPanelView() {
   const [subTab, setSubTab] = useState('workers');
@@ -124,6 +126,17 @@ export default function AdminPanelView() {
           >
             <Activity className="w-4 h-4" />
             Log Details ({logs.length})
+          </button>
+          <button
+            onClick={() => setSubTab('greetings')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition ${
+              subTab === 'greetings'
+                ? 'bg-[#128C7E] text-white shadow-xs'
+                : 'bg-emerald-50 text-[#075E54] border border-emerald-200 hover:bg-emerald-100'
+            }`}
+          >
+            <MessageCircle className="w-4 h-4" />
+            Bulk Greetings
           </button>
           <button
             onClick={loadAll}
@@ -338,6 +351,9 @@ export default function AdminPanelView() {
           )}
         </div>
       )}
+
+      {subTab === 'greetings' && <WhatsAppGreetingManager />}
     </div>
   );
 }
+

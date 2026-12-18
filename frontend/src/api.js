@@ -199,6 +199,14 @@ export const api = {
 
   listAdminLogs: (limit = 100) => request(`/api/admin/logs?limit=${limit}`),
 
+  getWhatsAppContacts: () => request('/api/admin/whatsapp-contacts'),
+  setWhatsAppConsent: (payload) =>
+    request('/api/admin/whatsapp-consent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
   getWardServices: () => request('/api/ward-alerts'),
 
   createWardAlert: (payload) =>
