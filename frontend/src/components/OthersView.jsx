@@ -83,7 +83,8 @@ export default function OthersView({
   onLock,
 }) {
   const [selectedCategory, setSelectedCategory] = useState(null); // null | 'health' | 'alerts' | 'helplines'
-  const [healthSection, setHealthSection] = useState(null); // null | 'checklist' | 'whatsapp' | 'prescriptions' | 'alerts'
+  const [healthSection, setHealthSection] = useState(null); // null | 'enrolled' | 'checklist' | 'whatsapp' | 'prescriptions' | 'alerts'
+  const [enrolledFilter, setEnrolledFilter] = useState('all'); // 'all' | 'completed' | 'pending'
   const [rxVoter, setRxVoter] = useState(null);
   const [rxDraft, setRxDraft] = useState('');
   const [savingRx, setSavingRx] = useState(false);
@@ -679,22 +680,38 @@ export default function OthersView({
                   {totalWardMembers || '—'}
                 </p>
               </div>
-              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setEnrolledFilter('all');
+                  setHealthSection('enrolled');
+                }}
+                className="p-3.5 rounded-2xl bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 text-center cursor-pointer transition"
+              >
                 <p className="text-[10px] sm:text-[11px] font-bold uppercase text-amber-800">
                   Camp Enrolled
                 </p>
                 <p className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-0.5 tabular-nums">
                   {healthRequests.length}
                 </p>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <p className="text-[10px] font-semibold text-amber-700 mt-0.5">Tap to view</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnrolledFilter('completed');
+                  setHealthSection('enrolled');
+                }}
+                className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 text-center cursor-pointer transition"
+              >
                 <p className="text-[10px] sm:text-[11px] font-bold uppercase text-emerald-700">
                   Camp Completed
                 </p>
                 <p className="text-lg sm:text-2xl font-extrabold text-emerald-800 mt-0.5 tabular-nums">
                   {completedHealthCount}
                 </p>
-              </div>
+                <p className="text-[10px] font-semibold text-emerald-700 mt-0.5">Tap to view</p>
+              </button>
             </div>
 
             <div className="space-y-1">
@@ -713,8 +730,15 @@ export default function OthersView({
 
           {/* Health Category Icons Grid below Dashboard */}
           {!healthSection && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
               {[
+                {
+                  id: 'enrolled',
+                  label: 'Camp Enrolled',
+                  sub: `${healthRequests.length} members`,
+                  icon: Activity,
+                  iconBg: 'bg-amber-50 text-amber-800 border-amber-200',
+                },
                 {
                   id: 'checklist',
                   label: 'Voters Checklist',
@@ -776,6 +800,131 @@ export default function OthersView({
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Health Categories
             </button>
+          )}
+
+          {/* Camp Enrolled Members Section */}
+          {healthSection === 'enrolled' && (
+            <section className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="p-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+                      <Activity className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
+                        Camp Enrolled Members ({healthRequests.length})
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        All members enrolled in Ward 24 Medical Camp
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
+                  {[
+                    { id: 'all', label: `All (${healthRequests.length})` },
+                    { id: 'completed', label: `Completed (${completedHealthCount})` },
+                    { id: 'pending', label: `Pending (${healthRequests.length - completedHealthCount})` },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setEnrolledFilter(opt.id)}
+                      className={`py-2 px-2 rounded-xl transition cursor-pointer truncate ${
+                        enrolledFilter === opt.id
+                          ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                          : 'text-slate-600 hover:bg-white/70'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {healthRequests.filter((r) => {
+                  if (enrolledFilter === 'completed') return r.status === 'completed';
+                  if (enrolledFilter === 'pending') return r.status !== 'completed';
+                  return true;
+                }).length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No enrolled members found in this filter.
+                  </div>
+                ) : (
+                  healthRequests
+                    .filter((r) => {
+                      if (enrolledFilter === 'completed') return r.status === 'completed';
+                      if (enrolledFilter === 'pending') return r.status !== 'completed';
+                      return true;
+                    })
+                    .map((r) => {
+                      const done = r.status === 'completed';
+                      return (
+                        <div key={r.id} className="p-3.5 sm:px-5 flex items-center justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                                {r.citizen_name}
+                              </span>
+                              {r.epic_id && (
+                                <span className="font-mono text-[11px] font-semibold text-slate-600 shrink-0">
+                                  {r.epic_id}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {r.service_type || 'Medical Camp'}
+                              {r.phone ? ` · ${r.phone}` : ''}
+                            </p>
+                            {r.notes && (
+                              <p className="text-[11px] text-rose-700 font-semibold mt-0.5">
+                                Problem: {r.notes}
+                              </p>
+                            )}
+                            {r.prescription && (
+                              <p className="text-[11px] text-sky-800 font-semibold mt-0.5">
+                                Rx: {r.prescription}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {r.phone && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openWhatsApp(
+                                    r.phone,
+                                    `Namaskaram ${r.citizen_name}, Bhimavaram Ward 24 Medical Camp reminder. Please visit Ward 24 Sachivalayam with your Voter ID.`
+                                  )
+                                }
+                                className="p-1.5 rounded-lg bg-[#25D366]/15 text-[#128C7E] hover:bg-[#25D366]/25 cursor-pointer"
+                                title="Send WhatsApp Alert"
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => toggleHealthStatus(r)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                                done
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                  : 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-emerald-50'
+                              }`}
+                            >
+                              {done ? 'Completed ✓' : 'Mark Complete'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                )}
+              </div>
+            </section>
           )}
 
           {/* Send Health Camp Alert via WhatsApp */}
