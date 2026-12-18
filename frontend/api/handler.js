@@ -374,6 +374,7 @@ export default async function handler(req, res) {
       const q = (urlObj.searchParams.get('q') || '').trim();
       const gender = (urlObj.searchParams.get('gender') || '').trim();
       const faceEnrolled = urlObj.searchParams.get('face_enrolled');
+      const verificationStatus = (urlObj.searchParams.get('verification_status') || '').trim().toLowerCase();
       const limit = Math.min(200, Math.max(1, parseInt(urlObj.searchParams.get('limit') || '30', 10)));
       const offset = Math.max(0, parseInt(urlObj.searchParams.get('offset') || '0', 10));
 
@@ -387,6 +388,15 @@ export default async function handler(req, res) {
       if (gender) params.push(`gender=ilike.${encodeURIComponent(gender)}`);
       if (faceEnrolled === 'true') params.push('face_enrolled=is.true');
       if (faceEnrolled === 'false') params.push('face_enrolled=is.false');
+      if (verificationStatus === 'verified') {
+        params.push(
+          'and=(phone.neq.,phone.not.is.null,aadhaar_number.neq.,aadhaar_number.not.is.null,aadhaar_front_url.neq.,aadhaar_front_url.not.is.null,aadhaar_back_url.neq.,aadhaar_back_url.not.is.null)'
+        );
+      } else if (verificationStatus === 'pending') {
+        params.push(
+          'or=(phone.eq.,phone.is.null,aadhaar_number.eq.,aadhaar_number.is.null,aadhaar_front_url.eq.,aadhaar_front_url.is.null,aadhaar_back_url.eq.,aadhaar_back_url.is.null)'
+        );
+      }
 
       if (q) {
         const enc = encodeURIComponent(`*${q}*`);

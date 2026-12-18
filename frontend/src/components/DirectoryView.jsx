@@ -49,8 +49,18 @@ export default function DirectoryView({
   const [q, setQ] = useState(initialQuery);
   const [gender, setGender] = useState('');
   const [faceFilter, setFaceFilter] = useState('');
+  const [detailsFilter, setDetailsFilter] = useState(''); // '' | 'verified' | 'pending'
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 30;
+
+  function isDetailsVerified(r) {
+    return Boolean(
+      r?.phone &&
+        r?.aadhaar_number &&
+        r?.aadhaar_front_url &&
+        r?.aadhaar_back_url
+    );
+  }
 
   // Modal state
   const [showForm, setShowForm] = useState(false);
@@ -79,6 +89,7 @@ export default function DirectoryView({
       const params = { q, gender, limit: PAGE_SIZE, offset: targetPage * PAGE_SIZE };
       if (faceFilter === 'enrolled') params.face_enrolled = true;
       if (faceFilter === 'pending') params.face_enrolled = false;
+      if (detailsFilter) params.verification_status = detailsFilter;
       const res = await api.listResidents(params);
       setResidents(res.items || []);
       setTotal(res.total || 0);
@@ -93,7 +104,7 @@ export default function DirectoryView({
     setPage(0);
     const t = setTimeout(() => loadResidents(0), 200);
     return () => clearTimeout(t);
-  }, [q, gender, faceFilter]);
+  }, [q, gender, faceFilter, detailsFilter]);
 
   useEffect(() => {
     if (page > 0) loadResidents(page);
@@ -364,6 +375,28 @@ export default function DirectoryView({
             </button>
           )}
         </div>
+
+        {/* Details Status Filter Pills */}
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
+          {[
+            { id: '', label: 'All Voters' },
+            { id: 'verified', label: 'Verified Details' },
+            { id: 'pending', label: 'Pending Details' },
+          ].map((opt) => (
+            <button
+              key={opt.id || 'all'}
+              type="button"
+              onClick={() => setDetailsFilter(opt.id)}
+              className={`py-2 px-2 rounded-xl transition cursor-pointer truncate ${
+                detailsFilter === opt.id
+                  ? 'bg-[#111827] text-[#FFD100] shadow-xs'
+                  : 'text-slate-600 hover:bg-white/70'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Table (Desktop) & Cards (Mobile) */}
@@ -400,9 +433,15 @@ export default function DirectoryView({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-bold text-slate-900 text-sm truncate">{r.full_name}</p>
-                    {r.face_enrolled && (
-                      <span className="shrink-0 w-2 h-2 rounded-full bg-[#138808]" title="Face Enrolled" />
-                    )}
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        isDetailsVerified(r)
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border border-amber-200'
+                      }`}
+                    >
+                      {isDetailsVerified(r) ? 'Verified' : 'Pending'}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5 truncate">
                     EPIC: <span className="font-mono font-semibold text-[#111827]">{r.epic_id || '—'}</span> &middot; Door {r.door_no || '—'}

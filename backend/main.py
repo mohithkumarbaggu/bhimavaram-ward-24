@@ -231,6 +231,7 @@ def list_residents(
     gender: str = Query("", description="Filter by gender"),
     booth_no: str = Query("", description="Filter by booth number"),
     face_enrolled: Optional[bool] = Query(None, description="Filter by face enrollment"),
+    verification_status: str = Query("", description="Filter verified or pending details"),
     welfare_scheme: str = Query("", description="Filter by welfare scheme"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -263,6 +264,26 @@ def list_residents(
         query = query.filter(Resident.booth_no == booth_no.strip())
     if face_enrolled is not None:
         query = query.filter(Resident.face_enrolled.is_(face_enrolled))
+    if verification_status.strip().lower() == "verified":
+        query = query.filter(
+            Resident.phone != "",
+            Resident.aadhaar_number != "",
+            Resident.aadhaar_front_url != "",
+            Resident.aadhaar_back_url != "",
+        )
+    elif verification_status.strip().lower() == "pending":
+        query = query.filter(
+            or_(
+                Resident.phone == "",
+                Resident.phone.is_(None),
+                Resident.aadhaar_number == "",
+                Resident.aadhaar_number.is_(None),
+                Resident.aadhaar_front_url == "",
+                Resident.aadhaar_front_url.is_(None),
+                Resident.aadhaar_back_url == "",
+                Resident.aadhaar_back_url.is_(None),
+            )
+        )
     if welfare_scheme.strip():
         query = query.filter(Resident.welfare_schemes.ilike(f"%{welfare_scheme.strip()}%"))
 
