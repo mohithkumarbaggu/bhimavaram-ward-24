@@ -282,41 +282,41 @@ export default function VerifiedCitizenPage({
 
   return (
     <div className="space-y-5">
-      {/* Top Action Bar (Single Line) */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs px-3 py-2 flex items-center justify-between gap-2 print:hidden">
+      {/* Top Action Row (Transparent, Left Back + Right Icon-Only Actions) */}
+      <div className="flex items-center justify-between gap-2 px-1 print:hidden">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap cursor-pointer transition"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           Back
         </button>
 
-        <div className="flex items-center justify-end gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={openEditModal}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFD100] hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-extrabold whitespace-nowrap shadow-xs cursor-pointer transition"
-            title="Edit Citizen Details"
+            className="p-2 rounded-xl bg-[#FFD100] hover:bg-amber-400 text-slate-950 shadow-xs cursor-pointer transition"
+            title="Edit Details"
+            aria-label="Edit Details"
           >
-            <Edit3 className="w-3.5 h-3.5" />
-            Edit
+            <Edit3 className="w-4 h-4" />
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#138808] hover:bg-emerald-800 text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer transition"
+            className="p-2 rounded-xl bg-[#138808] hover:bg-emerald-800 text-white shadow-xs cursor-pointer transition"
             title="Print / PDF"
+            aria-label="Print / PDF"
           >
-            <Printer className="w-3.5 h-3.5" />
-            Print
+            <Printer className="w-4 h-4" />
           </button>
           <a
             href={assetUrl(`/api/residents/${resident.id}/qr`)}
             download={`ward24_qr_${resident.epic_id || resident.id}.png`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition"
+            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 shadow-xs transition"
             title="Save QR"
+            aria-label="Save QR"
           >
-            <Download className="w-3.5 h-3.5" />
-            QR
+            <Download className="w-4 h-4" />
           </a>
         </div>
       </div>
