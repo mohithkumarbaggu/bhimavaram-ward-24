@@ -359,35 +359,48 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
     });
   }
 
+  const BROADCAST_BATCH_SIZE = 256;
+  const broadcastBatches = useMemo(() => {
+    const batches = [];
+    for (let i = 0; i < optedInContacts.length; i += BROADCAST_BATCH_SIZE) {
+      batches.push({
+        index: batches.length,
+        label: `List ${batches.length + 1} (${i + 1}–${Math.min(i + BROADCAST_BATCH_SIZE, optedInContacts.length)})`,
+        tag: `W24-L${batches.length + 1}`,
+        contacts: optedInContacts.slice(i, i + BROADCAST_BATCH_SIZE),
+      });
+    }
+    return batches;
+  }, [optedInContacts]);
+
+  function downloadVcfBatch(batch) {
+    if (!batch || batch.contacts.length === 0) return;
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const vcards = batch.contacts.map((c) => {
+      const cleanName = String(c.full_name || 'Ward 24 Member').replace(/[\r\n;]/g, ' ');
+      return [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${cleanName} (${batch.tag})`,
+        `N:;${cleanName};;;`,
+        `TEL;TYPE=CELL:${c.phone_e164}`,
+        `NOTE:Ward 24 ${batch.tag} | Booth ${c.booth_no || '-'} | EPIC ${c.epic_id || '-'} | Opted-In`,
+        'END:VCARD',
+      ].join('\r\n');
+    });
+    downloadFile(
+      `ward24_broadcast_${batch.tag.toLowerCase()}_${dateTag}.vcf`,
+      vcards.join('\r\n'),
+      'text/vcard;charset=utf-8;'
+    );
+  }
+
   function handleExportVcf() {
-    if (optedInContacts.length === 0) {
+    if (broadcastBatches.length === 0) {
       alert('No opted-in contacts available to export.');
       return;
     }
-    const BATCH_SIZE = 256;
-    const dateTag = new Date().toISOString().slice(0, 10);
-    const totalBatches = Math.ceil(optedInContacts.length / BATCH_SIZE);
-    for (let i = 0; i < totalBatches; i++) {
-      const slice = optedInContacts.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE);
-      const vcards = slice.map((c) => {
-        const cleanName = String(c.full_name || 'Ward 24 Member').replace(/[\r\n;]/g, ' ');
-        return [
-          'BEGIN:VCARD',
-          'VERSION:3.0',
-          `FN:${cleanName} (W24)`,
-          `N:;${cleanName};;;`,
-          `TEL;TYPE=CELL:${c.phone_e164}`,
-          `NOTE:Ward 24 | Booth ${c.booth_no || '-'} | EPIC ${c.epic_id || '-'} | Opted-In`,
-          'END:VCARD',
-        ].join('\r\n');
-      });
-      const suffix = totalBatches > 1 ? `_batch${i + 1}` : '';
-      downloadFile(
-        `ward24_whatsapp_broadcast_${dateTag}${suffix}.vcf`,
-        vcards.join('\r\n'),
-        'text/vcard;charset=utf-8;'
-      );
-    }
+    broadcastBatches.forEach((b) => downloadVcfBatch(b));
   }
 
   const totalPages = Math.max(1, Math.ceil(filteredContacts.length / PAGE_SIZE));
@@ -596,15 +609,35 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
               </button>
             </div>
           </div>
-          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3 text-[11px] text-slate-700 space-y-1">
-            <p className="font-bold text-[#075E54]">How to send to all members in 1 click (Free, no paid API):</p>
-            <p>
-              <strong>1.</strong> Tap <strong>Download Broadcast .VCF</strong> once to import all opted-in contacts
-              into your phone (auto-split into 256-contact batches if needed).{' '}
-              <strong>2.</strong> In WhatsApp &rarr; <em>New Broadcast</em>, create your Ward 24 Broadcast List once.{' '}
-              <strong>3.</strong> Click <strong>1-Click Share to Broadcast / Group</strong> and tap that Broadcast List
-              to send to everyone in one tap!
+          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3 text-[11px] text-slate-700 space-y-2">
+            <p className="font-bold text-[#075E54]">
+              WhatsApp Broadcast Limit is 256 Contacts per List ({broadcastBatches.length}{' '}
+              {broadcastBatches.length === 1 ? 'List' : 'Lists'} needed for {optedInContacts.length} members):
             </p>
+            <p>
+              <strong>1.</strong> Download each 256-contact <strong>.VCF</strong> batch below and import into your phone
+              (tagged <code className="bg-white px-1 rounded">W24-L1</code>,{' '}
+              <code className="bg-white px-1 rounded">W24-L2</code>, etc.).{' '}
+              <strong>2.</strong> In WhatsApp &rarr; <em>New Broadcast</em>, search <code className="bg-white px-1 rounded">W24-L1</code>{' '}
+              to create Broadcast List 1 (repeat for L2, L3...).{' '}
+              <strong>3.</strong> Click <strong>1-Click Share to Broadcast / Group</strong> and select your Broadcast
+              Lists (or a Ward 24 Group/Community for unlimited members in 1 tap).
+            </p>
+            {broadcastBatches.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {broadcastBatches.map((b) => (
+                  <button
+                    key={b.tag}
+                    type="button"
+                    onClick={() => downloadVcfBatch(b)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-[#075E54] font-bold cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    {b.label} ({b.tag})
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
