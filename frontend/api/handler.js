@@ -582,8 +582,11 @@ export default async function handler(req, res) {
       const body = req.body || {};
       const fullName = String(body.full_name || '').trim();
       if (!fullName) return res.status(400).json({ detail: 'full_name is required' });
+      const { data: maxRes } = await sbFetch('/rest/v1/residents?select=id&order=id.desc&limit=1');
+      const nextId = (Number(maxRes?.[0]?.id) || 0) + 1;
       const digits = String(body.aadhaar_number || '').replace(/\D/g, '').slice(0, 12);
       const record = {
+        id: nextId,
         full_name: fullName,
         telugu_name: String(body.telugu_name || '').trim(),
         guardian_name: String(body.guardian_name || '').trim(),
@@ -1064,7 +1067,10 @@ export default async function handler(req, res) {
       const body = req.body || {};
       const doorNo = String(body.door_no || '').trim();
       if (!doorNo) return res.status(400).json({ detail: 'door_no is required' });
+      const { data: maxHh } = await sbFetch('/rest/v1/households?select=id&order=id.desc&limit=1');
+      const nextHhId = (Number(maxHh?.[0]?.id) || 0) + 1;
       const record = {
+        id: nextHhId,
         household_code: String(body.household_code || `BVRM-W24-${Date.now()}`).trim(),
         door_no: doorNo,
         street_name: String(body.street_name || '').trim(),
