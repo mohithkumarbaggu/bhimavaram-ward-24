@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   History,
+  ImagePlus,
   Info,
   MessageCircle,
   Pause,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  Share2,
   ShieldCheck,
   SkipForward,
   Sparkles,
@@ -21,8 +23,10 @@ import {
   UserCheck,
   UserX,
   Users,
+  X,
 } from 'lucide-react';
 import { api } from '../api';
+import { fileToBase64 } from './AadhaarSection';
 
 const GREETING_TEMPLATES = [
   {
@@ -72,6 +76,13 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
   const [savingConsentId, setSavingConsentId] = useState(null);
   const [showConsentLogs, setShowConsentLogs] = useState(false);
   const [copiedType, setCopiedType] = useState('');
+
+  // Image Attachment State
+  const [attachedFile, setAttachedFile] = useState(null);
+  const [attachedPreview, setAttachedPreview] = useState('');
+  const [attachedImageUrl, setAttachedImageUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [includeImageLink, setIncludeImageLink] = useState(true);
 
   // Member Selection & Sequential Messaging Queue
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -141,9 +152,52 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
     return optedInContacts[0] || contacts[0] || { full_name: 'Citizen' };
   }, [previewMemberId, contacts, optedInContacts]);
 
+  async function handleImageSelect(file) {
+    if (!file) return;
+    setAttachedFile(file);
+    setUploadingImage(true);
+    try {
+      const b64 = await fileToBase64(file);
+      setAttachedPreview(b64);
+      const res = await api.uploadWhatsAppImage(b64);
+      setAttachedImageUrl(res.image_url || '');
+    } catch (err) {
+      alert(err.message || 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
+  function handleRemoveImage() {
+    setAttachedFile(null);
+    setAttachedPreview('');
+    setAttachedImageUrl('');
+  }
+
+  async function handleNativeShareImage() {
+    if (!attachedFile) return;
+    const baseText = messageText.replace(/\{name\}/gi, 'Citizen').trim();
+    if (navigator.canShare && navigator.canShare({ files: [attachedFile] })) {
+      try {
+        await navigator.share({
+          files: [attachedFile],
+          text: baseText,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    window.open(buildWaShareUrl(), '_blank', 'noopener,noreferrer');
+  }
+
   function personalizeMessage(memberName) {
     const safeName = String(memberName || 'Citizen').trim();
-    return messageText.replace(/\{name\}/gi, safeName);
+    const base = messageText.replace(/\{name\}/gi, safeName);
+    if (attachedImageUrl && includeImageLink) {
+      return `${base}\n\n🖼️ ${attachedImageUrl}`;
+    }
+    return base;
   }
 
   function buildWaShareUrl() {
@@ -530,9 +584,84 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
             />
           </div>
 
+          {/* Attach Image / Poster (Optional) */}
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#075E54] text-xs font-bold cursor-pointer transition shadow-2xs">
+                <ImagePlus className="w-4 h-4 text-[#128C7E]" />
+                {uploadingImage
+                  ? 'Uploading Image...'
+                  : attachedPreview
+                  ? 'Change Image / Poster'
+                  : 'Attach Image / Poster (Optional)'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageSelect(e.target.files?.[0])}
+                />
+              </label>
+
+              {attachedPreview && (
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeImageLink}
+                    onChange={(e) => setIncludeImageLink(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded text-[#128C7E]"
+                  />
+                  Include Image Link in WhatsApp Text
+                </label>
+              )}
+            </div>
+
+            {attachedPreview && (
+              <div className="flex items-center gap-3">
+                <div className="relative inline-block shrink-0">
+                  <img
+                    src={attachedPreview}
+                    alt="Greeting attachment"
+                    className="w-20 h-16 object-cover rounded-xl border-2 border-[#25D366]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-rose-600 text-white shadow cursor-pointer"
+                    title="Remove image"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+                <div className="min-w-0 text-[11px] text-slate-600 space-y-1">
+                  <p className="font-bold text-[#075E54]">
+                    {uploadingImage
+                      ? 'Uploading to cloud storage...'
+                      : attachedImageUrl
+                      ? 'Image ready for WhatsApp & preview ✓'
+                      : 'Image attached'}
+                  </p>
+                  <p className="text-[10px] text-slate-500">
+                    On mobile, use <strong>Share Image + Text</strong> to send the photo directly in WhatsApp. On desktop, the image link is included in the message.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* 1-Click Share to Broadcast / Group + Sequential Queue + Copy + Export */}
           <div className="pt-1 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
+              {attachedFile && (
+                <button
+                  type="button"
+                  onClick={handleNativeShareImage}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-extrabold shadow-xs cursor-pointer transition"
+                >
+                  <Share2 className="w-4 h-4" />
+                  Share Image + Text (Mobile App)
+                </button>
+              )}
+
               <a
                 href={buildWaShareUrl()}
                 target="_blank"
@@ -674,7 +803,14 @@ export default function WhatsAppGreetingManager({ initialMessage = '' }) {
 
           {/* Chat Bubble Area */}
           <div className="flex-1 bg-[#ECE5DD] p-4 sm:p-5 flex flex-col justify-end min-h-[220px]">
-            <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-xs bg-[#DCF8C6] border border-emerald-200/70 px-3.5 py-2.5 shadow-xs space-y-1">
+            <div className="ml-auto max-w-[90%] rounded-2xl rounded-tr-xs bg-[#DCF8C6] border border-emerald-200/70 px-3.5 py-2.5 shadow-xs space-y-1.5">
+              {attachedPreview && (
+                <img
+                  src={attachedPreview}
+                  alt="WhatsApp Attachment Preview"
+                  className="w-full max-h-44 object-cover rounded-xl border border-emerald-200/60"
+                />
+              )}
               <p className="text-xs sm:text-sm text-slate-900 whitespace-pre-wrap leading-relaxed break-words">
                 {personalizeMessage(previewMember?.full_name || 'Citizen')}
               </p>

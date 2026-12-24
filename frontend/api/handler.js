@@ -444,6 +444,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, ...payload });
     }
 
+    if (pathname === '/api/admin/whatsapp-image' && req.method === 'POST') {
+      if (!actorRole) return res.status(403).json({ detail: 'Portal access required.' });
+      const body = req.body || {};
+      if (!body.image_base64) {
+        return res.status(400).json({ detail: 'image_base64 is required' });
+      }
+      const b64 = String(body.image_base64).split(',').pop();
+      const buf = Buffer.from(b64, 'base64');
+      const remotePath = `greetings/greeting_${Date.now()}.jpg`;
+      const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/ward24-photos/${remotePath}`, {
+        method: 'POST',
+        headers: sbHeaders({ 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }),
+        body: buf,
+      });
+      if (!uploadRes.ok) {
+        const errTxt = await uploadRes.text();
+        return res.status(502).json({ detail: `Image upload failed: ${errTxt}` });
+      }
+      const image_url = `${SUPABASE_URL}/storage/v1/object/public/ward24-photos/${remotePath}`;
+      return res.status(201).json({ ok: true, image_url });
+    }
+
     // 2. Health
     if (pathname === '/api/health') {
       const [residents_count, enrolled_faces] = await Promise.all([
